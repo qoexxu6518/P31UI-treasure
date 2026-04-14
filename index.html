@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>封地·珍宝阁 — 宝物系统交互文档</title>
+<style>
+/* ========== Reset & Variables ========== */
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg-dark:#0a0a0a;--bg-panel:#16161e;--bg-card:#1e2030;
+  --gold:#c8a84e;--gold-light:#e8d48e;--gold-dark:#a08030;
+  --text-primary:#e0d5c0;--text-secondary:#8a8590;--text-dim:#5a5560;
+  --q-white:#c0c0c0;--q-green:#4caf50;--q-blue:#42a5f5;
+  --q-purple:#ab47bc;--q-gold:#ffc107;--q-red:#ef5350;
+}
+body{background:var(--bg-dark);color:var(--text-primary);font-family:'Microsoft YaHei','PingFang SC',sans-serif;overflow-x:hidden;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(200,168,78,0.3);border-radius:2px;}
+
+/* ========== Three-Column Layout ========== */
+.demo-wrapper{display:flex;justify-content:center;align-items:flex-start;gap:20px;padding:20px;min-height:100vh;}
+
+/* ========== Left Sidebar ========== */
+.demo-sidebar{width:380px;min-height:844px;background:var(--bg-panel);border:1px solid rgba(200,168,78,0.2);border-radius:12px;padding:24px 20px;display:flex;flex-direction:column;gap:16px;flex-shrink:0;}
+.sidebar-title{text-align:center;font-size:22px;font-weight:bold;color:var(--gold);line-height:1.4;padding-bottom:12px;border-bottom:1px solid rgba(200,168,78,0.15);}
+.sidebar-ref-btn{display:block;text-align:center;padding:8px 16px;background:rgba(200,168,78,0.1);border:1px solid rgba(200,168,78,0.3);border-radius:8px;color:var(--gold);text-decoration:none;font-size:13px;transition:all .2s;}
+.sidebar-ref-btn:hover{background:rgba(200,168,78,0.2);}
+.sidebar-label{font-size:13px;font-weight:bold;color:var(--gold);margin-bottom:8px;padding-left:4px;border-left:3px solid var(--gold);}
+.sidebar-nav{display:flex;flex-direction:column;gap:6px;}
+.nav-btn{display:block;width:100%;padding:10px 16px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:8px;color:var(--text-secondary);font-size:14px;cursor:pointer;transition:all .2s;text-align:left;font-family:inherit;}
+.nav-btn:hover{background:rgba(200,168,78,0.08);color:var(--text-primary);}
+.nav-btn.active{background:rgba(200,168,78,0.15);border-color:var(--gold);color:var(--gold);font-weight:bold;}
+.sidebar-desc{flex:1;overflow-y:auto;min-height:120px;max-height:300px;}
+.sidebar-desc ul{list-style:none;padding:0;}
+.sidebar-desc li{position:relative;padding:5px 0 5px 16px;font-size:12.5px;color:var(--text-secondary);line-height:1.6;}
+.sidebar-desc li::before{content:'•';position:absolute;left:4px;color:var(--gold);}
+.sidebar-desc .desc-highlight{color:var(--gold-light);font-weight:bold;}
+.sidebar-rules{border-top:1px solid rgba(200,168,78,0.1);padding-top:12px;}
+.sidebar-rules ul{list-style:none;padding:0;}
+.sidebar-rules li{position:relative;padding:3px 0 3px 16px;font-size:11.5px;color:var(--text-dim);line-height:1.5;}
+.sidebar-rules li::before{content:'◇';position:absolute;left:2px;color:rgba(200,168,78,0.4);font-size:10px;}
+.ui-list-group{margin-bottom:8px;}
+.ui-list-group-title{font-size:13px;color:var(--gold);font-weight:bold;margin:8px 0 5px;padding-left:2px;}
+.ui-list-btns{display:flex;flex-wrap:wrap;gap:4px;}
+.ui-list-btn{padding:4px 10px;border:1px solid rgba(200,168,78,0.15);border-radius:4px;background:rgba(200,168,78,0.05);color:var(--text-secondary);font-size:10px;cursor:pointer;transition:all .15s;font-family:inherit;white-space:nowrap;}
+.ui-list-btn:hover{background:rgba(200,168,78,0.15);color:var(--gold);border-color:var(--gold);}
+.ui-list-btn.active{background:rgba(200,168,78,0.2);border-color:var(--gold);color:var(--gold);font-weight:bold;}
+
+/* ========== Game Container ========== */
+.game-container{width:390px;height:844px;background:#2a2520;border-radius:16px;overflow:hidden;position:relative;flex-shrink:0;box-shadow:0 0 40px rgba(0,0,0,0.6);}
+.game-bg{position:absolute;inset:0;background:linear-gradient(180deg,#3a3228 0%,#2a2218 30%,#1e1a14 100%);z-index:0;}
+
+/* Screen layers */
+.screen{position:absolute;inset:0;z-index:1;display:none;flex-direction:column;}
+.screen.active{display:flex;}
+
+/* Title bar */
+.title-bar{height:44px;display:flex;align-items:center;padding:0 12px;background:linear-gradient(180deg,rgba(60,50,35,0.95),rgba(40,34,24,0.95));border-bottom:1px solid rgba(200,168,78,0.2);z-index:2;flex-shrink:0;}
+.title-bar .title-text{flex:1;text-align:center;font-size:16px;font-weight:bold;color:var(--gold-light);text-shadow:0 1px 3px rgba(0,0,0,0.5);}
+
+/* ========== Bottom Treasure List ========== */
+.treasure-bottom-list{height:120px;display:flex;align-items:center;background:rgba(20,18,14,0.95);border-top:1px solid rgba(200,168,78,0.15);flex-shrink:0;position:relative;z-index:2;}
+.treasure-bottom-scroll{width:100%;flex:1;overflow-x:auto;overflow-y:hidden;display:flex;gap:0;padding:4px 4px;box-sizing:border-box;scroll-behavior:smooth;scrollbar-width:none;-webkit-user-select:none;user-select:none;}
+.treasure-bottom-scroll::-webkit-scrollbar{display:none;}
+.treasure-bottom-count{font-size:10px;color:var(--text-dim);}
+.treasure-bottom-left{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden;}
+.filter-popup{display:none;position:absolute;bottom:100%;right:8px;width:240px;background:rgba(30,26,20,0.98);border:1px solid rgba(200,168,78,0.25);border-radius:8px;padding:12px;z-index:20;box-shadow:0 -4px 16px rgba(0,0,0,0.4);}
+.filter-popup.show{display:block;}
+.filter-popup .filter-section{margin-bottom:10px;}
+.filter-popup .filter-section:last-child{margin-bottom:0;}
+.filter-popup .filter-section-title{font-size:11px;color:var(--gold);font-weight:bold;margin-bottom:6px;padding-bottom:3px;border-bottom:1px solid rgba(200,168,78,0.1);}
+.filter-popup .filter-options{display:flex;flex-wrap:wrap;gap:5px;}
+.filter-popup .filter-opt{padding:3px 10px;border:1px solid rgba(200,168,78,0.15);border-radius:12px;font-size:10px;color:var(--text-secondary);cursor:pointer;transition:all .15s;background:transparent;font-family:inherit;}
+.filter-popup .filter-opt:hover{border-color:rgba(200,168,78,0.3);}
+.filter-popup .filter-opt.active{background:rgba(200,168,78,0.15);border-color:var(--gold);color:var(--gold);}
+.treasure-bottom-header{display:flex;align-items:center;justify-content:space-between;padding:2px 8px 0 8px;flex-shrink:0;}
+/* Empty state */
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;}
+.empty-icon{font-size:48px;opacity:0.3;}
+.empty-text{font-size:14px;color:var(--text-dim);text-align:center;line-height:1.6;}
+.empty-hint{font-size:12px;color:var(--text-secondary);}
+.carousel-card{width:74px;flex-shrink:0;text-align:center;cursor:pointer;padding:2px 1px;border-radius:6px;transition:all .15s;border:2px solid transparent;-webkit-user-select:none;user-select:none;}
+.carousel-card:hover{opacity:0.85;}
+.carousel-card.selected{border-color:transparent;filter:drop-shadow(0 0 6px rgba(255,210,80,0.8)) drop-shadow(0 0 12px rgba(255,180,40,0.5));}
+.carousel-card .card-icon-wrap{width:68px;height:68px;margin:0 auto;position:relative;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.carousel-card .card-icon-wrap img.item-content{width:54px;height:54px;object-fit:contain;}
+/* Generic item icon layers: bg(品质底图) + frame(框) + content(图标) */
+.item-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;}
+.item-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:2;pointer-events:none;}
+.item-content{position:relative;z-index:1;}
+img.item-content{object-fit:contain;}
+span.item-content{display:flex;align-items:center;justify-content:center;}
+.carousel-card .card-enhance{position:absolute;top:2px;right:2px;font-size:8px;color:#fff;background:rgba(0,0,0,0.65);padding:0 3px;border-radius:3px;line-height:1.5;z-index:3;}
+.carousel-card .card-name{position:absolute;bottom:2px;left:2px;right:2px;font-size:9px;line-height:1.2;padding:1px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(0,0,0,0.55);border-radius:2px;z-index:3;text-align:center;color:#fff;}
+.carousel-card .card-hero-avatar{position:absolute;top:1px;left:1px;width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.8);z-index:4;object-fit:cover;background:rgba(0,0,0,0.3);}
+/* Floating craft button - elevated, crossing over list */
+.fab-craft{width:80px;flex-shrink:0;height:100%;border-radius:0;background:linear-gradient(180deg,#e0c060,#a08030);border:none;border-left:1.5px solid rgba(200,168,78,0.3);color:#1a1408;font-weight:bold;cursor:pointer;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:none;transition:all .2s;font-family:inherit;text-align:center;}
+.fab-craft:hover{background:linear-gradient(180deg,#ecd470,#b89840);}
+.fab-craft .fab-icon{font-size:26px;line-height:1;}
+.fab-craft .fab-label{font-size:11px;margin-top:2px;white-space:nowrap;font-weight:bold;}
+
+/* ========== Type tabs ========== */
+.type-tabs{height:36px;display:flex;align-items:center;padding:0 6px;background:rgba(35,30,22,0.95);gap:2px;border-bottom:1px solid rgba(200,168,78,0.1);z-index:2;flex-shrink:0;}
+.type-tab{flex:1;height:28px;border:none;border-radius:4px;background:transparent;color:var(--text-secondary);font-size:11.5px;cursor:pointer;transition:all .2s;font-family:inherit;padding:0 2px;white-space:nowrap;}
+.type-tab:hover{color:var(--text-primary);}
+.type-tab.active{background:rgba(200,168,78,0.2);color:var(--gold);font-weight:bold;}
+.type-count{font-size:11px;color:var(--text-dim);margin-left:auto;padding-right:4px;white-space:nowrap;}
+.btn-filter{height:20px;padding:0 8px;border:1px solid rgba(200,168,78,0.2);border-radius:3px;background:rgba(200,168,78,0.08);color:var(--gold);font-size:10px;cursor:pointer;font-family:inherit;flex-shrink:0;}
+
+/* ========== Screen content area ========== */
+.screen-content{flex:1;overflow-y:auto;position:relative;display:flex;flex-direction:column;}
+
+/* ========== Detail Panel ========== */
+.detail-panel-full{flex:1;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;align-items:center;}
+.detail-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:13px;}
+.detail-showcase{width:100px;height:100px;position:relative;margin:4px auto 0;display:flex;align-items:center;justify-content:center;}
+.detail-showcase .showcase-item-bg{position:absolute;width:100px;height:100px;object-fit:fill;pointer-events:none;border-radius:8px;}
+.detail-showcase .showcase-item-frame{position:absolute;width:100px;height:100px;object-fit:fill;pointer-events:none;z-index:2;border-radius:8px;}
+.detail-showcase .showcase-icon{width:78px;height:78px;object-fit:contain;position:relative;z-index:1;}
+.detail-name{font-size:15px;font-weight:bold;text-align:center;margin:2px 0 2px;}
+.detail-quality{font-size:12px;text-align:center;margin-bottom:2px;display:flex;align-items:center;justify-content:center;gap:6px;}
+.detail-set-tag{font-size:10px;padding:1px 6px;border-radius:8px;border:1px solid rgba(200,168,78,0.3);background:rgba(200,168,78,0.1);color:var(--gold);}
+.detail-equip-info{font-size:11px;text-align:center;margin-bottom:4px;color:var(--text-secondary);}
+.detail-equip-info .equip-hero{color:var(--gold-light);font-weight:bold;}
+.detail-equip-info .equip-status{color:var(--q-green);font-size:10px;margin-left:4px;}
+.detail-equip-info .equip-inspect{margin-left:4px;cursor:pointer;font-size:12px;opacity:0.7;transition:opacity .15s;}
+.detail-equip-info .equip-inspect:hover{opacity:1;}
+.detail-info-box{width:100%;background:rgba(0,0,0,0.2);border:1px solid rgba(200,168,78,0.15);border-radius:8px;padding:10px;margin:6px 0;}
+.detail-info-title{font-size:12px;color:var(--gold);font-weight:bold;margin-bottom:6px;text-align:center;padding-bottom:4px;border-bottom:1px solid rgba(200,168,78,0.1);}
+.detail-row{display:flex;align-items:center;justify-content:space-between;padding:3px 0;font-size:12px;}
+.detail-row .label{color:var(--text-secondary);}
+.detail-row .value{color:var(--text-primary);}
+.cost-items-grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:6px 0;}
+.cost-item{display:flex;flex-direction:column;align-items:center;width:56px;}
+.cost-item-icon{width:48px;height:48px;border-radius:6px;background:transparent;border:none;display:flex;align-items:center;justify-content:center;font-size:22px;position:relative;cursor:pointer;transition:all .15s;overflow:hidden;}
+.cost-item-icon:hover{opacity:0.85;}
+.cost-item-icon img.item-content{width:36px;height:36px;object-fit:contain;}
+.cost-item-amount{font-size:11px;margin-top:3px;text-align:center;white-space:nowrap;}
+.cost-item-amount.enough{color:var(--q-green);}
+.cost-item-amount.not-enough{color:var(--q-red);}
+.success-rate{text-align:center;font-size:14px;font-weight:bold;padding:6px 0;}
+
+/* ========== Bottom Tab Bar ========== */
+.bottom-bar{height:52px;display:flex;align-items:center;background:linear-gradient(180deg,rgba(40,34,24,0.95),rgba(30,24,16,0.98));border-top:1px solid rgba(200,168,78,0.2);flex-shrink:0;z-index:3;padding:0 4px;}
+.bottom-back-btn{width:48px;height:40px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(200,168,78,0.2);border-radius:8px;background:rgba(200,168,78,0.06);color:var(--gold);font-size:18px;cursor:pointer;flex-shrink:0;transition:all .15s;font-family:inherit;}
+.bottom-back-btn:hover{background:rgba(200,168,78,0.15);}
+.bottom-tabs{flex:1;display:flex;gap:3px;padding:0 6px;}
+.bottom-tab{flex:1;height:40px;border:1px solid rgba(200,168,78,0.15);border-radius:8px;background:rgba(255,255,255,0.03);color:var(--text-secondary);font-size:13px;cursor:pointer;transition:all .2s;font-family:inherit;font-weight:normal;}
+.bottom-tab:hover{background:rgba(200,168,78,0.08);}
+.bottom-tab.active{background:linear-gradient(180deg,rgba(200,168,78,0.3),rgba(200,168,78,0.15));border-color:var(--gold);color:var(--gold);font-weight:bold;}
+
+/* ========== Action Buttons ========== */
+.action-area{padding:8px 12px;display:flex;gap:8px;justify-content:center;}
+.action-btn{height:40px;padding:0 28px;border:1px solid rgba(200,168,78,0.4);border-radius:20px;font-size:14px;font-weight:bold;cursor:pointer;transition:all .2s;font-family:inherit;}
+.action-btn.primary{background:linear-gradient(180deg,#c8a84e,#a08030);color:#1a1408;border-color:var(--gold);}
+.action-btn.primary:hover{background:linear-gradient(180deg,#e0c060,#c8a84e);box-shadow:0 0 15px rgba(200,168,78,0.3);}
+.action-btn.secondary{background:rgba(200,168,78,0.1);color:var(--gold);}
+.action-btn.secondary:hover{background:rgba(200,168,78,0.2);}
+.action-btn:disabled{opacity:0.4;cursor:not-allowed;pointer-events:none;}
+.action-btn.small{height:30px;padding:0 16px;font-size:12px;border-radius:15px;}
+
+/* ========== Attribute Display ========== */
+.attr-list{width:100%;}
+.attr-row{display:flex;align-items:center;gap:6px;padding:4px 6px;font-size:12px;border-bottom:1px solid rgba(255,255,255,0.03);}
+.attr-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.attr-name{flex:1;}
+.attr-row.locked{opacity:0.35;}
+.attr-row.locked .attr-name{color:var(--text-dim);}
+.attr-row.next-attr{animation:attrPulse 2s ease-in-out infinite;}
+@keyframes attrPulse{0%,100%{opacity:0.4;}50%{opacity:0.8;}}
+.next-arrow{margin-left:auto;font-size:18px;color:#4cff4c;text-shadow:0 0 6px rgba(76,255,76,0.6);animation:arrowFloat 1.5s ease-in-out infinite;flex-shrink:0;}
+@keyframes arrowFloat{0%,100%{transform:translateY(2px);}50%{transform:translateY(-4px);}}
+
+/* Wash specific */
+.wash-attr-row{display:flex;align-items:center;gap:6px;padding:6px;font-size:12px;border-bottom:1px solid rgba(255,255,255,0.05);position:relative;}
+.wash-lock-btn{width:22px;height:22px;border:1px solid rgba(200,168,78,0.3);border-radius:4px;background:rgba(0,0,0,0.2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;transition:all .15s;flex-shrink:0;}
+.wash-lock-btn.locked{background:rgba(200,168,78,0.2);border-color:var(--gold);color:var(--gold);}
+.wash-lock-btn.unlocked{color:var(--text-dim);}
+.wash-attr-text{flex:1;}
+.wash-cuishi-btn{width:20px;height:20px;cursor:pointer;flex-shrink:0;border:none;background:none;padding:0;display:inline-block;vertical-align:middle;}
+.wash-cuishi-btn img{width:100%;height:100%;object-fit:contain;}
+.wash-slot-locked{padding:6px;font-size:11px;color:var(--text-dim);text-align:center;border-bottom:1px solid rgba(255,255,255,0.03);}
+.wash-compare{display:flex;flex-direction:column;gap:0;width:100%;}
+.wash-compare-header{display:flex;align-items:center;padding:4px 0;font-size:11px;color:var(--gold);font-weight:bold;}
+.wash-compare-header .wch-old{flex:1;text-align:center;}
+.wash-compare-header .wch-arrow{width:24px;text-align:center;}
+.wash-compare-header .wch-new{flex:1;text-align:center;}
+.wash-compare-row{display:flex;align-items:center;padding:3px 0;border-bottom:1px solid rgba(200,168,78,0.06);}
+.wash-compare-row .wcr-old{flex:1;display:flex;align-items:center;gap:4px;font-size:10px;min-width:0;}
+.wash-compare-row .wcr-arrow{width:24px;text-align:center;color:var(--gold);font-size:13px;flex-shrink:0;}
+.wash-compare-row .wcr-new{flex:1;display:flex;align-items:center;gap:4px;font-size:10px;min-width:0;}
+.wash-compare-row .wcr-old .attr-name,.wash-compare-row .wcr-new .attr-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wash-confirm-btns{display:flex;align-items:center;margin-top:12px;padding:0;}.wash-confirm-btns .action-btn{flex:1;}
+
+/* ========== Breakthrough Preview ========== */
+/* (bt-preview styles removed) */
+
+/* ========== Breakthrough Timer ========== */
+.bt-timer-box{text-align:center;padding:12px 0;}
+.bt-timer-title{font-size:14px;color:var(--gold);font-weight:bold;margin-bottom:8px;}
+.bt-timer-countdown{font-size:28px;font-weight:bold;color:#fff;margin-bottom:10px;font-variant-numeric:tabular-nums;}
+.bt-timer-bar{width:100%;height:8px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden;margin-bottom:12px;}
+.bt-timer-fill{height:100%;background:linear-gradient(90deg,var(--gold),#ffd54f);border-radius:4px;transition:width .4s linear;}
+.bt-other-hint{text-align:center;padding:16px 0;display:flex;flex-direction:column;align-items:center;gap:10px;}
+.bt-other-text{font-size:13px;color:var(--text-secondary);}
+
+/* ========== Enhance Specific ========== */
+.enhance-level-bar{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 0;}
+.enhance-level{font-size:13px;font-weight:bold;color:var(--gold);}
+.enhance-progress{width:120px;height:8px;background:rgba(0,0,0,0.3);border-radius:4px;overflow:hidden;}
+.enhance-progress-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-light));border-radius:4px;transition:width .3s;}
+.enhance-compare{display:flex;justify-content:space-between;gap:4px;}
+.enhance-attr-col{flex:1;background:rgba(0,0,0,0.15);border-radius:6px;padding:6px;text-align:center;}
+.enhance-attr-col .col-title{font-size:11px;color:var(--gold);margin-bottom:4px;}
+.enhance-attr-col .col-value{font-size:12px;}
+.enhance-extra-attrs{margin-top:6px;border-top:1px solid rgba(200,168,78,0.1);padding-top:6px;}
+.enhance-extra-title{font-size:11px;color:var(--gold);margin-bottom:4px;text-align:center;}
+.enhance-val-bar{position:relative;width:100%;height:18px;background:rgba(0,0,0,0.3);border-radius:9px;overflow:hidden;margin:4px 0;}
+.enhance-val-fill{height:100%;background:linear-gradient(90deg,#4caf50,#8bc34a);border-radius:10px;transition:width .4s ease-out;min-width:0;}
+.enhance-val-fill.flash{box-shadow:0 0 12px rgba(76,175,80,0.8);}
+.enhance-val-text{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,0.5);font-variant-numeric:tabular-nums;}
+.enhance-val-hint{text-align:center;font-size:11px;color:var(--text-dim);margin-top:2px;}
+.result-great{text-shadow:0 0 12px rgba(255,215,0,0.8),0 0 24px rgba(255,160,0,0.5);}
+.en-great-deco{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;overflow:hidden;}
+.en-great-deco::before,.en-great-deco::after{content:'✦';position:absolute;font-size:24px;color:var(--gold);opacity:0.7;animation:greatSparkle 1.5s ease-in-out infinite;}
+.en-great-deco::before{top:20%;left:8%;animation-delay:0s;}
+.en-great-deco::after{top:30%;right:8%;animation-delay:0.5s;}
+@keyframes greatSparkle{0%,100%{opacity:0.3;transform:scale(0.8) rotate(0deg);}50%{opacity:1;transform:scale(1.2) rotate(180deg);}}
+.extra-attr-row{display:flex;align-items:center;gap:4px;padding:2px 4px;font-size:11px;}
+.extra-attr-row.active{color:var(--text-primary);}
+.extra-attr-row.inactive{color:var(--text-dim);}
+.extra-level-badge{font-size:10px;padding:1px 4px;border-radius:3px;background:rgba(200,168,78,0.15);color:var(--gold);}
+.enhance-val-help{position:absolute;top:6px;right:6px;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid rgba(200,168,78,0.4);font-size:10px;color:var(--gold);cursor:pointer;line-height:1;opacity:0.7;transition:opacity .2s;z-index:2;}
+.enhance-val-help:hover{opacity:1;background:rgba(200,168,78,0.15);}
+.enhance-help-bubble{position:absolute;right:4px;top:-4px;transform:translateY(-100%);width:200px;background:rgba(40,35,25,0.97);border:1px solid var(--gold);border-radius:8px;padding:8px 10px;font-size:11px;color:var(--text-secondary);line-height:1.6;z-index:10;box-shadow:0 4px 16px rgba(0,0,0,0.5);pointer-events:auto;}
+.enhance-help-bubble::after{content:'';position:absolute;bottom:-6px;right:12px;width:10px;height:10px;background:rgba(40,35,25,0.97);border-right:1px solid var(--gold);border-bottom:1px solid var(--gold);transform:rotate(45deg);}
+
+/* ========== Gacha Craft Screen ========== */
+.craft-type-selector{display:flex;gap:4px;padding:10px 8px;background:rgba(35,30,22,0.95);border-bottom:1px solid rgba(200,168,78,0.1);flex-shrink:0;}
+.craft-type-btn{flex:1;height:32px;border:1px solid rgba(200,168,78,0.15);border-radius:6px;background:rgba(255,255,255,0.03);color:var(--text-secondary);font-size:12px;cursor:pointer;transition:all .2s;font-family:inherit;}
+.craft-type-btn:hover{background:rgba(200,168,78,0.08);}
+.craft-type-btn.active{background:linear-gradient(180deg,rgba(200,168,78,0.3),rgba(200,168,78,0.15));border-color:var(--gold);color:var(--gold);font-weight:bold;}
+.craft-type-btn.special{color:#ff9800;}
+.craft-type-btn.special.active{color:#ffb74d;background:rgba(255,152,0,0.2);border-color:#ff9800;}
+.gacha-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;overflow-y:auto;}
+.gacha-mystery{width:180px;height:180px;position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:12px;}
+.gacha-mystery .gacha-frame{position:absolute;width:180px;height:180px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 0 15px rgba(200,168,78,0.3));}
+.gacha-question{position:absolute;width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:72px;color:#fff;text-shadow:0 0 20px rgba(200,168,78,0.8),0 0 40px rgba(200,168,78,0.4);z-index:1;font-weight:bold;animation:questionPulse 2s ease-in-out infinite;}
+@keyframes questionPulse{0%,100%{transform:scale(1);opacity:0.8;}50%{transform:scale(1.08);opacity:1;}}
+.gacha-type-name{font-size:20px;font-weight:bold;color:var(--gold);margin-bottom:4px;}
+.gacha-type-desc{font-size:12px;color:var(--text-secondary);margin-bottom:6px;}
+.gacha-stats{display:flex;flex-direction:column;gap:4px;font-size:12px;}
+.gacha-stat{text-align:center;}
+.gacha-stat .stat-val{font-size:16px;font-weight:bold;color:var(--gold);}
+.gacha-stat .stat-label{font-size:10px;color:var(--text-dim);}
+.gacha-stat-header{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:260px;margin-bottom:4px;}
+.gacha-stat-header .stat-label{font-size:11px;color:var(--gold);font-weight:bold;}
+.gacha-stat-header .stat-summary{font-size:11px;color:var(--text-secondary);}
+.gacha-collection{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;}
+.gacha-col-item{width:40px;height:40px;position:relative;display:flex;align-items:center;justify-content:center;border-radius:6px;overflow:hidden;}
+.gacha-col-item img.item-content{width:30px;height:30px;object-fit:contain;}
+.gacha-col-item .col-unknown{font-size:22px;color:var(--text-dim);font-weight:bold;}
+.gacha-col-item.col-unowned{border:1.5px dashed rgba(200,168,78,0.3);border-radius:6px;background:rgba(0,0,0,0.15);}
+.gacha-col-item .col-name{position:absolute;bottom:0;left:0;right:0;font-size:7px;text-align:center;color:#fff;background:rgba(0,0,0,0.6);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;}
+/* Craft In-Progress State */
+.craft-inprogress{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;}
+.craft-inprogress .craft-progress-anim{margin-bottom:12px;}
+.craft-inprogress .craft-ip-name{font-size:16px;font-weight:bold;color:var(--gold);margin-bottom:4px;}
+.craft-inprogress .craft-ip-desc{font-size:12px;color:var(--text-secondary);margin-bottom:8px;}
+.craft-inprogress .craft-ip-hint{font-size:11px;color:var(--text-dim);margin-top:4px;}
+.gacha-cost-box{width:100%;max-width:260px;background:rgba(0,0,0,0.2);border:1px solid rgba(200,168,78,0.15);border-radius:10px;padding:10px 14px;margin:8px 0;}
+.gacha-cost-title{font-size:11px;color:var(--gold);text-align:center;margin-bottom:6px;}
+.gacha-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.particle{position:absolute;width:4px;height:4px;border-radius:50%;background:var(--gold);opacity:0;animation:particleFly 3s infinite;}
+@keyframes particleFly{0%{opacity:0;transform:translateY(0) scale(0);}20%{opacity:0.8;transform:translateY(-20px) scale(1);}100%{opacity:0;transform:translateY(-80px) scale(0);}}
+
+/* Special craft list */
+.special-craft-area{flex:1;display:flex;flex-direction:column;padding:10px;overflow-y:auto;}
+.special-header{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;font-size:13px;}
+.special-header span:first-child{color:var(--gold);font-weight:bold;}
+.special-count{color:var(--text-secondary);font-size:12px;}
+.special-list{display:flex;flex-direction:column;gap:4px;margin:6px 0;}
+.special-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent;transition:all .15s;}
+.special-item:hover{background:rgba(200,168,78,0.05);}
+.special-item.selected{background:rgba(200,168,78,0.1);border-color:rgba(200,168,78,0.3);}
+.special-item .sp-icon{width:40px;height:40px;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:none;position:relative;}
+.special-item .sp-icon img.item-content{width:32px;height:32px;object-fit:contain;}
+.special-item .sp-info{flex:1;}
+.special-item .sp-name{font-size:13px;font-weight:bold;}
+.special-item .sp-desc{font-size:11px;color:var(--text-secondary);}
+.special-item .sp-status{font-size:11px;padding:2px 8px;border-radius:10px;}
+.sp-status.owned{background:rgba(76,175,80,0.15);color:var(--q-green);}
+.sp-status.craftable{background:rgba(200,168,78,0.15);color:var(--gold);}
+
+/* ========== Overlays ========== */
+.overlay{position:absolute;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.7);}
+.overlay.show{display:flex;}
+.overlay-content{width:320px;background:linear-gradient(180deg,#3a3830,#2a2820);border:1px solid rgba(200,168,78,0.3);border-radius:16px;padding:24px;position:relative;}
+.overlay-close{position:absolute;top:10px;right:10px;width:28px;height:28px;border:none;border-radius:50%;background:rgba(255,255,255,0.1);color:var(--text-secondary);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.overlay-close:hover{background:rgba(255,255,255,0.2);}
+.overlay-title{text-align:center;font-size:18px;font-weight:bold;color:var(--gold);margin-bottom:16px;}
+.overlay-icon{width:80px;height:80px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border-radius:8px;}
+.overlay-icon img.item-content{width:56px;height:56px;object-fit:contain;}
+.overlay-icon img{width:64px;height:64px;object-fit:contain;}
+.overlay-text{text-align:center;font-size:14px;color:var(--text-primary);margin:8px 0;}
+.overlay-subtext{text-align:center;font-size:12px;color:var(--text-secondary);margin:4px 0;}
+.overlay-actions{display:flex;justify-content:center;gap:12px;margin-top:16px;}
+.result-success{color:var(--q-gold);}
+.result-fail{color:var(--q-red);}
+.result-attr-change{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;margin:8px 0;}
+.result-attr-change .old-val{color:var(--text-secondary);}
+.result-attr-change .arrow{color:var(--gold);}
+.result-attr-change .new-val{color:var(--q-green);}
+
+/* Gacha reveal */
+.gacha-reveal{text-align:center;}
+.gacha-reveal-icon{width:120px;height:120px;margin:0 auto 8px;position:relative;display:flex;align-items:center;justify-content:center;}
+.gacha-reveal-icon .showcase-frame{position:absolute;width:120px;height:120px;object-fit:contain;animation:revealGlow 1.5s ease-out;}
+.gacha-reveal-icon img.reveal-treasure{width:64px;height:64px;object-fit:contain;position:relative;z-index:1;animation:revealPop 0.5s ease-out;}
+@keyframes revealGlow{0%{filter:brightness(3) drop-shadow(0 0 30px rgba(200,168,78,0.8));}100%{filter:brightness(1) drop-shadow(0 0 5px rgba(200,168,78,0.2));}}
+@keyframes revealPop{0%{transform:scale(0.3);opacity:0;}60%{transform:scale(1.15);}100%{transform:scale(1);opacity:1;}}
+
+/* Craft progress */
+.craft-progress-anim{width:100px;height:100px;margin:0 auto;position:relative;}
+.craft-progress-ring{width:100px;height:100px;border:4px solid rgba(200,168,78,0.15);border-top-color:var(--gold);border-radius:50%;animation:spin 1.5s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.craft-progress-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--gold);}
+
+/* Craft hammer animation */
+.craft-hammer-area{position:relative;width:120px;height:120px;margin:0 auto 12px;}
+.craft-hammer-icon{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;}
+.craft-hammer-icon .gacha-frame{width:100%;height:100%;object-fit:contain;}
+.craft-hammer-icon .craft-q{position:absolute;font-size:36px;font-weight:bold;color:var(--gold);text-shadow:0 0 12px rgba(200,168,78,0.6);z-index:1;}
+.craft-hammer{position:absolute;right:-8px;top:-8px;font-size:32px;z-index:2;transform-origin:70% 70%;animation:hammerStrike 0.8s ease-in-out infinite;}
+.craft-hammer.done{animation:none;}
+@keyframes hammerStrike{0%{transform:rotate(0deg);}30%{transform:rotate(-30deg);}50%{transform:rotate(15deg);}65%{transform:rotate(-5deg);}80%{transform:rotate(0deg);}100%{transform:rotate(0deg);}}
+.craft-sparks{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.craft-spark{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--gold);opacity:0;}
+.craft-hammer-area.striking .craft-spark{animation:sparkFly 0.8s ease-out infinite;}
+@keyframes sparkFly{0%{opacity:0;transform:translate(0,0) scale(0);}30%{opacity:1;transform:translate(var(--sx),var(--sy)) scale(1);}100%{opacity:0;transform:translate(calc(var(--sx)*2.5),calc(var(--sy)*2.5)) scale(0);}}
+.craft-progress-bar-wrap{width:80%;max-width:220px;margin:0 auto 8px;background:rgba(0,0,0,0.35);border-radius:6px;height:10px;overflow:hidden;border:1px solid rgba(200,168,78,0.2);}
+.craft-progress-bar-fill{height:100%;background:linear-gradient(90deg,#8b6914,#c8a84e);border-radius:6px;transition:width 0.3s;}
+.craft-progress-time{text-align:center;font-size:13px;color:var(--gold);margin-bottom:4px;}
+
+/* (Filter overlay removed - replaced by popup) */
+
+/* ========== Right: Old UI Panel ========== */
+.demo-oldui{width:390px;min-height:844px;background:var(--bg-panel);border:1px solid rgba(200,168,78,0.2);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;flex-shrink:0;}
+.oldui-title{text-align:center;font-size:16px;font-weight:bold;color:var(--gold);padding-bottom:10px;border-bottom:1px solid rgba(200,168,78,0.15);}
+.oldui-img-wrap{flex:1;display:flex;align-items:flex-start;justify-content:center;overflow:hidden;border-radius:8px;background:rgba(0,0,0,0.2);min-height:300px;}
+.oldui-img{max-width:100%;max-height:600px;object-fit:contain;cursor:pointer;transition:transform .2s;border-radius:4px;}
+.oldui-img:hover{transform:scale(1.02);}
+.oldui-changes{padding:12px;background:rgba(100,200,120,0.05);border-radius:8px;border:1px solid rgba(100,200,120,0.15);}
+.oldui-changes-title{font-size:13px;font-weight:bold;color:#7dcea0;margin-bottom:8px;}
+.oldui-changes ul{list-style:none;padding:0;margin:0;}
+.oldui-changes li{position:relative;padding:3px 0 3px 16px;font-size:11.5px;color:var(--text-secondary);line-height:1.6;}
+.oldui-changes li::before{content:'✦';position:absolute;left:1px;color:#7dcea0;font-size:9px;}
+.oldui-changes li.no-change{color:#e57373;}
+.oldui-changes li.no-change::before{color:#e57373;}
+
+/* ========== Lightbox ========== */
+.lightbox{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.9);display:none;align-items:center;justify-content:center;cursor:pointer;}
+.lightbox.show{display:flex;}
+.lightbox img{max-width:95vw;max-height:95vh;object-fit:contain;cursor:default;user-select:none;transition:none;}
+.lightbox-close{position:absolute;top:16px;right:16px;width:36px;height:36px;border:none;border-radius:50%;background:rgba(255,255,255,0.15);color:white;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:10;}
+.lightbox-close:hover{background:rgba(255,255,255,0.3);}
+
+/* ========== Toast ========== */
+.toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.9);background:rgba(30,26,20,0.95);color:var(--gold-light);padding:12px 28px;border-radius:10px;font-size:14px;border:1px solid rgba(200,168,78,0.3);z-index:9998;opacity:0;pointer-events:none;transition:all .25s;white-space:nowrap;}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+
+/* ========== Misc ========== */
+.hidden{display:none!important;}
+.divider{height:1px;background:rgba(200,168,78,0.1);margin:6px 0;}
+</style>
+</head>
+<body>
+<div class="demo-wrapper">
+
+<!-- ==================== LEFT SIDEBAR ==================== -->
+<div class="demo-sidebar">
+  <div class="sidebar-title">封地 · 珍宝阁<br>宝物系统</div>
+  <a class="sidebar-ref-btn" href="references.html" target="_blank">📷 参考游戏截图</a>
+
+  <div>
+    <div class="sidebar-label">界面导航</div>
+    <div class="ui-list-group">
+      <div class="ui-list-group-title">宝物属性页</div>
+      <div class="ui-list-btns">
+        <button class="ui-list-btn" onclick="jumpTo('treasure','breakthrough')">突破</button>
+        <button class="ui-list-btn" onclick="jumpTo('treasure','bt-progress')">突破中</button>
+        <button class="ui-list-btn" onclick="jumpTo('treasure','enhance')">强化</button>
+        <button class="ui-list-btn" onclick="jumpTo('treasure','wash')">洗炼</button>
+        <button class="ui-list-btn" onclick="jumpTo('treasure','filter')">筛选弹窗</button>
+        <button class="ui-list-btn" onclick="jumpTo('treasure','bt-result')">突破结果</button>
+        <button class="ui-list-btn" onclick="jumpTo('treasure','en-result')">强化结果</button>
+        <button class="ui-list-btn" onclick="jumpTo('treasure','wash-confirm')">洗炼确认</button>
+      </div>
+    </div>
+    <div class="ui-list-group">
+      <div class="ui-list-group-title">宝物制作页</div>
+      <div class="ui-list-btns">
+        <button class="ui-list-btn" onclick="jumpTo('craft','gacha')">随机制作</button>
+        <button class="ui-list-btn" onclick="jumpTo('craft','special')">特殊制作</button>
+        <button class="ui-list-btn" onclick="jumpTo('craft','craft-progress')">制作进行中</button>
+        <button class="ui-list-btn" onclick="jumpTo('craft','craft-result')">制作完成</button>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="sidebar-label">交互说明</div>
+    <div class="sidebar-desc" id="sidebar-desc"></div>
+  </div>
+
+  <div class="sidebar-rules">
+    <div class="sidebar-label">通用规则</div>
+    <ul>
+      <li>宝物唯一，同种宝物不可重复获得</li>
+      <li>宝物属性界面包含突破/强化/洗炼三个子页签（底部切换）</li>
+      <li>底部宝物列表展示所有已拥有宝物，通过筛选按钮按类型筛选</li>
+      <li>「制作宝物」按钮位于底部列表右侧，与列表一体</li>
+      <li>宝物分5种类型：奇兵、坐骑、宝典、奇珍、令符</li>
+      <li>品质等级：白 → 绿 → 蓝 → 紫 → 金</li>
+      <li>外部通用组件调用以 Toast 提示代替</li>
+      <li>筛选结果本次登录保留，下次登录重置</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== CENTER: GAME CONTAINER ==================== -->
+<div class="game-container" id="game-container">
+  <div class="game-bg"></div>
+
+  <!-- ====== Screen: Treasure (DEFAULT) ====== -->
+  <div class="screen active" id="screen-treasure">
+    <div class="title-bar">
+      <div style="width:48px"></div>
+      <div class="title-text">宝物</div>
+      <div style="width:48px"></div>
+    </div>
+    <div class="screen-content">
+      <div class="detail-panel-full" id="treasure-detail">
+        <div class="detail-empty">↓ 从下方选择一件宝物</div>
+      </div>
+    </div>
+    <div class="treasure-bottom-list">
+      <div class="treasure-bottom-left">
+        <div class="treasure-bottom-header">
+          <span class="treasure-bottom-count" id="tr-type-count"></span>
+          <button class="btn-filter" id="btn-filter" onclick="toggleFilterPopup()">筛选▼</button>
+        </div>
+        <div class="treasure-bottom-scroll" id="carousel-scroll"></div>
+      </div>
+      <button class="fab-craft" onclick="demoGo('craft')">
+        <span class="fab-icon">+</span>
+        <span class="fab-label">制作</span>
+      </button>
+      <div class="filter-popup" id="filter-popup"></div>
+    </div>
+    <div class="bottom-bar">
+      <button class="bottom-back-btn" onclick="showToast('返回封地主界面')">‹</button>
+      <div class="bottom-tabs">
+        <button class="bottom-tab active" data-sub="breakthrough" onclick="switchSubTab('breakthrough')">突破</button>
+        <button class="bottom-tab" data-sub="enhance" onclick="switchSubTab('enhance')">强化</button>
+        <button class="bottom-tab" data-sub="wash" onclick="switchSubTab('wash')">洗炼</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== Screen: Craft (Gacha Style) ====== -->
+  <div class="screen" id="screen-craft">
+    <div class="title-bar">
+      <div class="title-text">宝物制作</div>
+    </div>
+    <div class="craft-type-selector" id="craft-type-selector">
+      <button class="craft-type-btn active" onclick="switchCraftType('qibing')">奇兵</button>
+      <button class="craft-type-btn" onclick="switchCraftType('zuoqi')">坐骑</button>
+      <button class="craft-type-btn" onclick="switchCraftType('baodian')">宝典</button>
+      <button class="craft-type-btn" onclick="switchCraftType('qizhen')">奇珍</button>
+      <button class="craft-type-btn" onclick="switchCraftType('lingfu')">令符</button>
+      <button class="craft-type-btn special" onclick="switchCraftType('special')">特殊</button>
+    </div>
+    <div class="screen-content">
+      <div class="gacha-area" id="gacha-area">
+        <div class="gacha-mystery" id="gacha-mystery">
+          <img class="gacha-frame" src="res/bg_treasure.png">
+          <div class="gacha-question">?</div>
+          <div class="gacha-particles" id="gacha-particles"></div>
+        </div>
+        <div class="gacha-type-name" id="gacha-type-name">奇兵</div>
+        <div class="gacha-type-desc" id="gacha-type-desc">随机制作一件奇兵类宝物</div>
+        <div class="gacha-stats" id="gacha-stats">
+          <div class="gacha-stat-header"><span class="stat-label">已获得奇兵</span><span class="stat-summary" id="gacha-summary">5/6</span></div>
+          <div class="gacha-collection" id="gacha-collection"></div>
+        </div>
+        <div class="gacha-cost-box">
+          <div class="gacha-cost-title">制作消耗</div>
+          <div id="gacha-cost-items"></div>
+        </div>
+        <div class="action-area">
+          <button class="action-btn primary" id="gacha-btn" onclick="startGachaCraft()">开始制作</button>
+        </div>
+      </div>
+      <div class="special-craft-area hidden" id="special-craft-area">
+        <div class="special-header">
+          <span>特殊宝物</span>
+          <span class="special-count" id="special-count"></span>
+        </div>
+        <div class="special-list" id="special-list"></div>
+        <div class="divider"></div>
+        <div id="special-detail"></div>
+        <div class="action-area">
+          <button class="action-btn primary" id="special-craft-btn" onclick="startSpecialCraft()" disabled>开始制作</button>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <button class="bottom-back-btn" onclick="demoGo('treasure')">‹</button>
+      <div class="bottom-tabs">
+        <div id="craft-hint" style="flex:1;text-align:center;font-size:12px;color:var(--text-dim);">选择类型，随机制作宝物</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== Overlay: Craft Progress ====== -->
+  <div class="overlay" id="overlay-craft-progress">
+    <div class="overlay-content">
+      <button class="overlay-close" onclick="closeOverlay('overlay-craft-progress')">✕</button>
+      <div class="overlay-title">宝物制作中</div>
+      <div class="craft-progress-anim">
+        <div class="craft-progress-ring"></div>
+        <div class="craft-progress-text">02:30:00</div>
+      </div>
+      <div class="overlay-text" id="craft-progress-desc">正在制作奇兵宝物…</div>
+      <div class="overlay-subtext">宝物越稀有，制作时间越长</div>
+      <div class="overlay-actions">
+        <button class="action-btn secondary small" onclick="showToast('展示通用加速弹窗')">加速</button>
+        <button class="action-btn primary small" onclick="gachaCraftComplete()">完成制作</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== Overlay: Craft Result ====== -->
+  <div class="overlay" id="overlay-craft-result">
+    <div class="overlay-content">
+      <div class="overlay-title">🎉 制作完成</div>
+      <div class="gacha-reveal" id="gacha-reveal"></div>
+      <div class="overlay-subtext">宝物已经制作完毕</div>
+      <div class="overlay-actions">
+        <button class="action-btn primary small" onclick="closeOverlay('overlay-craft-result')">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== Overlay: Breakthrough Result ====== -->
+  <div class="overlay" id="overlay-bt-result">
+    <div class="overlay-content">
+      <button class="overlay-close" onclick="closeOverlay('overlay-bt-result')">✕</button>
+      <div class="overlay-title" id="bt-result-title"></div>
+      <div class="overlay-icon" id="bt-result-icon"></div>
+      <div class="overlay-text" id="bt-result-name"></div>
+      <div id="bt-result-detail"></div>
+      <div class="overlay-actions">
+        <button class="action-btn primary small" onclick="closeOverlay('overlay-bt-result')">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== Overlay: Enhance Result ====== -->
+  <div class="overlay" id="overlay-en-result">
+    <div class="overlay-content" style="position:relative;">
+      <div class="en-great-deco" id="en-great-deco" style="display:none;"></div>
+      <button class="overlay-close" onclick="closeOverlay('overlay-en-result')">✕</button>
+      <div class="overlay-title" id="en-result-title"></div>
+      <div class="overlay-icon" id="en-result-icon"></div>
+      <div class="overlay-text" id="en-result-name"></div>
+      <div class="result-attr-change" id="en-result-attr"></div>
+      <div class="overlay-subtext" id="en-result-extra"></div>
+      <div class="overlay-actions">
+        <button class="action-btn primary small" onclick="closeOverlay('overlay-en-result')">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== Overlay: Wash Confirm ====== -->
+  <div class="overlay" id="overlay-wash-confirm">
+    <div class="overlay-content">
+      <button class="overlay-close" onclick="closeWashConfirm(false)">✕</button>
+      <div class="overlay-title">洗炼结果</div>
+      <div id="wash-compare-area"></div>
+      <div class="wash-confirm-btns">
+        <button class="action-btn secondary small" onclick="closeWashConfirm(false)">维持原状</button>
+        <div style="width:24px;"></div>
+        <button class="action-btn primary small" onclick="closeWashConfirm(true)">替换属性</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ==================== RIGHT: OLD UI PANEL ==================== -->
+<div class="demo-oldui" id="demo-oldui">
+  <div class="oldui-title">旧版 UI 对比</div>
+  <div class="oldui-img-wrap">
+    <img id="oldui-img" class="oldui-img" src="oldui/宝物-突破.png" onclick="openLightbox(this.src)">
+  </div>
+  <div class="oldui-changes" id="oldui-changes" style="display:none;">
+    <div class="oldui-changes-title">📝 改动说明</div>
+    <ul id="oldui-changes-list"></ul>
+  </div>
+</div>
+
+</div>
+
+<!-- ==================== LIGHTBOX ==================== -->
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightbox-img" src="">
+</div>
+
+<!-- ==================== TOAST ==================== -->
+<div class="toast" id="toast"></div>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script>
+/* ========== Data ========== */
+var QUALITY_NAMES = ['','白','绿','蓝','紫','金','红'];
+var QUALITY_COLORS = ['#555','#c0c0c0','#4caf50','#42a5f5','#ab47bc','#ffc107','#ef5350'];
+var QUALITY_BORDERS = ['res/border_write.png','res/border_write.png','res/border_green.png','res/border_blue.png','res/border_purple.png','res/border_golden.png','res/border_red.png'];
+var HERO_AVATARS = {
+  '关羽':'res/hero_10031006_0.png',
+  '曹操':'res/hero_10024201_0.png',
+  '刘备':'res/hero_10031006_0.png',
+  '诸葛亮':'res/hero_700_0.png',
+  '赵云':'res/hero_10024201_0.png',
+  '吕布':'res/hero_10031006_0.png',
+  '周瑜':'res/hero_10024201_0.png',
+  '张飞':'res/hero_10031006_0.png',
+  '司马懿':'res/hero_10024201_0.png',
+  '貂蝉':'res/hero_700_0.png'
+};
+function heroAvatar(name){return HERO_AVATARS[name]||'res/hero_700_0.png';}
+var TYPE_INFO = {
+  qibing: {name:'奇兵',icon:'res/icon_treasure1.png',material:'天陨金',essence:'神兵精粹'},
+  zuoqi:  {name:'坐骑',icon:'res/icon_treasure2.png',material:'玉龙泉',essence:'坐骑精粹'},
+  baodian:{name:'宝典',icon:'res/icon_treasure3.png',material:'荒兽皮',essence:'宝典精粹'},
+  qizhen: {name:'奇珍',icon:'res/icon_treasure4.png',material:'鎏金箔',essence:'奇珍精粹'},
+  lingfu: {name:'令符',icon:'res/icon_treasure5.png',material:'帝皇砂',essence:'令符精粹'}
+};
+
+var TREASURES = [
+  {id:'qb1',name:'倚天剑',type:'qibing',quality:5,enhance:8,special:false,owned:true,set:'真龙套',equippedBy:'关羽',
+   attrs:['武力+2','近战回合，我方前军增伤10%','魅力+2；统率+2','远战回合，受到伤害时减伤20%','若武将突破至金星以上，则主将技技能威力提高20%'],
+   washAttrs:[{name:'步兵受到方士伤害时减伤4%',quality:4,locked:false},{name:'骑兵受到方士伤害时减伤4%',quality:3,locked:true},{name:'步兵兵力+80',quality:3,locked:false},{name:'马兵攻击+20',quality:2,locked:false}]},
+  {id:'qb2',name:'七星刀',type:'qibing',quality:3,enhance:2,special:false,owned:true,set:'散件',equippedBy:'曹操',
+   attrs:['武力+1','近战回合，前军攻击+3%'],
+   washAttrs:[{name:'弓兵基础攻击+15',quality:2,locked:false},{name:'步兵基础攻击+10',quality:2,locked:false},{name:'骑兵受到步兵伤害时减伤1%',quality:3,locked:false}]},
+  {id:'qb3',name:'龙吟枪',type:'qibing',quality:4,enhance:12,special:false,owned:true,set:'灵虚套',equippedBy:'赵云',
+   attrs:['武力+2','近战回合，我方前军增伤8%','智力+1；统率+1','远战回合，受到伤害减5%'],
+   washAttrs:[{name:'前军攻击+150',quality:4,locked:false},{name:'暴击伤害+12%',quality:5,locked:true},{name:'穿透+120',quality:3,locked:false},{name:'命中+8%',quality:4,locked:false}]},
+  {id:'qb4',name:'玄铁棍',type:'qibing',quality:2,enhance:0,special:false,owned:true,set:'散件',equippedBy:null,
+   attrs:['武力+1'],
+   washAttrs:[{name:'步兵攻击+45',quality:1,locked:false},{name:'防御+30',quality:2,locked:false}]},
+  {id:'qb5',name:'开山斧',type:'qibing',quality:1,enhance:0,special:false,owned:true,set:'乾坤套',equippedBy:'张飞',
+   attrs:['武力+1'],
+   washAttrs:[{name:'近战攻击+20',quality:1,locked:false}]},
+  {id:'qb6',name:'破军戟',type:'qibing',quality:3,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'qb8',name:'霸王枪',type:'qibing',quality:2,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'qb9',name:'碧血剑',type:'qibing',quality:4,enhance:0,special:false,owned:false,set:'灵虚套',attrs:[],washAttrs:[]},
+  {id:'qb10',name:'虎头刀',type:'qibing',quality:1,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'qb11',name:'流星锤',type:'qibing',quality:2,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'qb12',name:'紫电锤',type:'qibing',quality:5,enhance:0,special:false,owned:false,set:'真龙套',attrs:[],washAttrs:[]},
+  {id:'qb13',name:'鱼肠剑',type:'qibing',quality:3,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'qb7',name:'盘古斧',type:'qibing',quality:0,enhance:0,special:true,owned:false,set:'特殊',attrs:[],washAttrs:[]},
+  {id:'zq1',name:'白鹤',type:'zuoqi',quality:4,enhance:3,special:false,owned:true,set:'真龙套',equippedBy:'诸葛亮',
+   attrs:['智力+1；统率+1','前军速度+3，文官前军速度+3','智力+2；魅力+2','部队在世界中行军速度+15%'],
+   washAttrs:[{name:'步兵受到方士伤害时减伤4%',quality:3,locked:false},{name:'骑兵速度+5',quality:4,locked:true},{name:'生命值+800',quality:3,locked:false},{name:'后军防御+100',quality:2,locked:false}]},
+  {id:'zq2',name:'幽冥驹',type:'zuoqi',quality:3,enhance:10,special:false,owned:true,set:'灵虚套',equippedBy:'吕布',
+   attrs:['智力+1','前军速度+2','魅力+1'],
+   washAttrs:[{name:'速度+80',quality:2,locked:false},{name:'生命值+400',quality:3,locked:false},{name:'防御力+50',quality:2,locked:false}]},
+  {id:'zq3',name:'惊帆',type:'zuoqi',quality:5,enhance:6,special:false,owned:true,set:'散件',equippedBy:'关羽',
+   attrs:['智力+1；统率+1','前军速度+3，文官前军速度+3','智力+2；魅力+2','部队在世界中行军速度+15%','后军速度+5，文官后军速度+5'],
+   washAttrs:[{name:'速度+250',quality:5,locked:false},{name:'闪避+8%',quality:4,locked:true},{name:'生命值+1200',quality:4,locked:false},{name:'防御力+180',quality:3,locked:false},{name:'韧性+6%',quality:5,locked:false}]},
+  {id:'zq4',name:'的卢',type:'zuoqi',quality:2,enhance:1,special:false,owned:true,set:'散件',equippedBy:'刘备',
+   attrs:['智力+1','速度+1'],
+   washAttrs:[{name:'行军速度+3%',quality:2,locked:false},{name:'闪避+1%',quality:1,locked:false}]},
+  {id:'zq6',name:'铁蹄驹',type:'zuoqi',quality:1,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'zq7',name:'追风骥',type:'zuoqi',quality:3,enhance:0,special:false,owned:false,set:'灵虚套',attrs:[],washAttrs:[]},
+  {id:'zq8',name:'玉狮子',type:'zuoqi',quality:4,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'zq9',name:'飒露紫',type:'zuoqi',quality:2,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'zq10',name:'照夜白',type:'zuoqi',quality:5,enhance:0,special:false,owned:false,set:'真龙套',attrs:[],washAttrs:[]},
+  {id:'zq11',name:'绝影驹',type:'zuoqi',quality:3,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'zq12',name:'乌骓马',type:'zuoqi',quality:2,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'zq5',name:'赤炎麒',type:'zuoqi',quality:0,enhance:0,special:true,owned:false,set:'特殊',attrs:[],washAttrs:[]},
+  {id:'bd1',name:'乾坤律',type:'baodian',quality:4,enhance:3,special:false,owned:true,set:'乾坤套',equippedBy:'司马懿',
+   attrs:['智力+2','法攻增加8%','魅力+2；统率+1','冷却缩减5%'],
+   washAttrs:[{name:'步兵受到方士伤害时减伤4%',quality:4,locked:false},{name:'骑兵受到方士伤害时减伤4%',quality:3,locked:true},{name:'步兵兵力+80',quality:3,locked:false},{name:'马兵攻击+20',quality:2,locked:false}]},
+  {id:'bd2',name:'谏世书',type:'baodian',quality:3,enhance:1,special:false,owned:true,set:'散件',equippedBy:null,
+   attrs:['智力+1','法攻增加3%'],
+   washAttrs:[{name:'法攻+65',quality:2,locked:false},{name:'法穿+40',quality:2,locked:false},{name:'冷却缩减+2%',quality:3,locked:false}]},
+  {id:'bd3',name:'生无偶',type:'baodian',quality:5,enhance:20,special:false,owned:true,set:'真龙套',equippedBy:'诸葛亮',
+   attrs:['智力+3','法攻增加12%','魅力+3；统率+2','冷却缩减8%','全属性+5%'],
+   washAttrs:[{name:'法攻+200',quality:5,locked:false},{name:'法穿+150',quality:4,locked:true},{name:'暴击率+6%',quality:5,locked:false},{name:'法攻加成+5%',quality:4,locked:false},{name:'全属性+30',quality:5,locked:false}]},
+  {id:'bd4',name:'太平经',type:'baodian',quality:2,enhance:14,special:false,owned:true,set:'散件',equippedBy:'貂蝉',
+   attrs:['智力+1'],
+   washAttrs:[{name:'法攻+30',quality:1,locked:false},{name:'法防+20',quality:2,locked:false}]},
+  {id:'bd6',name:'九阴经',type:'baodian',quality:3,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'bd7',name:'孙子兵法',type:'baodian',quality:4,enhance:0,special:false,owned:false,set:'灵虚套',attrs:[],washAttrs:[]},
+  {id:'bd8',name:'推背图',type:'baodian',quality:1,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'bd9',name:'道藏',type:'baodian',quality:2,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'bd10',name:'鬼谷秘录',type:'baodian',quality:5,enhance:0,special:false,owned:false,set:'真龙套',attrs:[],washAttrs:[]},
+  {id:'bd12',name:'山海经',type:'baodian',quality:4,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'bd5',name:'混沌天书',type:'baodian',quality:0,enhance:0,special:true,owned:false,set:'特殊',attrs:[],washAttrs:[]},
+  {id:'qz1',name:'玲珑塔',type:'qizhen',quality:5,enhance:14,special:false,owned:true,set:'镇妖套',equippedBy:'刘备',
+   attrs:['全属性+50','减伤+6%','格挡+120','生命值+1500','回复+3%'],
+   washAttrs:[{name:'全属性+50',quality:4,locked:false},{name:'减伤+6%',quality:5,locked:true},{name:'格挡+120',quality:3,locked:false},{name:'生命值+1500',quality:4,locked:false},{name:'回复+3%',quality:5,locked:false}]},
+  {id:'qz2',name:'乾坤镜',type:'qizhen',quality:4,enhance:7,special:false,owned:true,set:'乾坤套',equippedBy:'周瑜',
+   attrs:['全属性+30','减伤+3%','格挡+70','生命值+800'],
+   washAttrs:[{name:'全属性+30',quality:3,locked:false},{name:'减伤+3%',quality:4,locked:true},{name:'格挡+70',quality:2,locked:false},{name:'生命值+800',quality:3,locked:false}]},
+  {id:'qz3',name:'七星灯',type:'qizhen',quality:3,enhance:4,special:false,owned:true,set:'散件',equippedBy:null,
+   attrs:['全属性+15','格挡+40','生命值+350'],
+   washAttrs:[{name:'全属性+15',quality:2,locked:false},{name:'格挡+40',quality:3,locked:false},{name:'生命值+350',quality:2,locked:false}]},
+  {id:'qz5',name:'和氏璧',type:'qizhen',quality:5,enhance:0,special:false,owned:false,set:'真龙套',attrs:[],washAttrs:[]},
+  {id:'qz6',name:'随侯珠',type:'qizhen',quality:4,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'qz7',name:'九鼎',type:'qizhen',quality:3,enhance:0,special:false,owned:false,set:'灵虚套',attrs:[],washAttrs:[]},
+  {id:'qz8',name:'传国玺',type:'qizhen',quality:2,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'qz9',name:'金缕衣',type:'qizhen',quality:1,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'qz10',name:'夜明珠',type:'qizhen',quality:3,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'qz4',name:'山河社稷图',type:'qizhen',quality:0,enhance:0,special:true,owned:false,set:'特殊',attrs:[],washAttrs:[]},
+  {id:'lf1',name:'天雷符',type:'lingfu',quality:4,enhance:9,special:false,owned:true,set:'镇妖套',equippedBy:'赵云',
+   attrs:['攻击力+110','暴击率+5%','穿透+95','暴击伤害+8%'],
+   washAttrs:[{name:'攻击力+110',quality:3,locked:false},{name:'暴击率+5%',quality:5,locked:true},{name:'穿透+95',quality:3,locked:false},{name:'暴击伤害+8%',quality:4,locked:false}]},
+  {id:'lf2',name:'风行符',type:'lingfu',quality:3,enhance:5,special:false,owned:true,set:'散件',equippedBy:'吕布',
+   attrs:['速度+100','闪避+3%','命中+4%'],
+   washAttrs:[{name:'速度+100',quality:3,locked:false},{name:'闪避+3%',quality:2,locked:false},{name:'命中+4%',quality:3,locked:false}]},
+  {id:'lf3',name:'召唤令',type:'lingfu',quality:2,enhance:1,special:false,owned:true,set:'洛神套',equippedBy:null,
+   attrs:['攻击力+35','防御力+25'],
+   washAttrs:[{name:'攻击力+35',quality:1,locked:false},{name:'防御力+25',quality:2,locked:false}]},
+  {id:'lf5',name:'镇魂符',type:'lingfu',quality:4,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'lf6',name:'灵犀符',type:'lingfu',quality:1,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'lf7',name:'破阵令',type:'lingfu',quality:3,enhance:0,special:false,owned:false,set:'灵虚套',attrs:[],washAttrs:[]},
+  {id:'lf8',name:'金甲符',type:'lingfu',quality:5,enhance:0,special:false,owned:false,set:'真龙套',attrs:[],washAttrs:[]},
+  {id:'lf9',name:'伏魔令',type:'lingfu',quality:2,enhance:0,special:false,owned:false,set:'散件',attrs:[],washAttrs:[]},
+  {id:'lf4',name:'封神令',type:'lingfu',quality:0,enhance:0,special:true,owned:false,set:'特殊',attrs:[],washAttrs:[]}
+];
+
+function getEnhanceMaterial(type,level){
+  var b=TYPE_INFO[type].material;
+  if(level<=8)return b;if(level<=12)return '精品'+b;if(level<=16)return '极品'+b;return '仙品'+b;
+}
+function getEnhanceCost(level){
+  var c=[0,1,2,4,6,8,10,12,15,4,6,8,10,2,4,6,8,1,2,3,4,4,6,8,10];return c[level]||1;
+}
+function getEnhanceRate(level){
+  if(level<4)return 100;if(level<8)return 40;if(level<12)return 30;if(level<16)return 20;if(level<20)return 15;return 10;
+}
+function getEnhanceY(level){
+  if(level<8)return 10;if(level<12)return 10;if(level<16)return 5;if(level<20)return 5;return 5;
+}
+function getEnhanceMaxVal(level){
+  var rate=getEnhanceRate(level);
+  var Y=getEnhanceY(level);
+  var X=rate;
+  return Math.ceil((100-X)/Y)*Y+Y;
+}
+var ALL_SETS = ['散件','真龙套','灵虚套','镇妖套','阎魔套','青龙套','乾坤套','洛神套','仙隐套','修罗套','神农套','仙兽套','阴阳套','仙踪套'];
+var _enhAttempts = {}; // {treasureId: attemptCount}
+
+/* ========== Old UI Data ========== */
+var DEMO_OLD_UI = {
+  treasure: {img:'oldui/宝物-突破.png'},
+  craft: {img:'oldui/宝物-制作.png'}
+};
+
+/* ========== Change Notes (per sub-page) ========== */
+var DEMO_CHANGES = {
+  breakthrough: ['突破界面整合进宝物属性页底部页签','横向宝物列表选择后直接突破，筛选菜单支持类别+品质','同一时间只能进行一个宝物突破，其他宝物突破页显示「xxx正在突破中」并提供前往查看按钮'],
+  'bt-progress': ['突破中时，突破进度不但显示在封地中，也显示在宝物界面'],
+  'bt-result': ['<class:no-change>突破结果弹窗不做改动，使用原来的设计'],
+  enhance: ['强化功能整合为底部页签切换','属性面板增加「当前/下一级」对比','额外属性（12/16/20/24级）提前预览'],
+  'en-result': ['<class:no-change>强化结果弹窗不做改动，使用原来的设计'],
+  wash: ['洗炼界面整合为底部页签','属性锁定交互（最多锁4条），金色属性旁增加「萃石」替换按钮','洗炼确认界面改为弹窗形式'],
+  'wash-confirm': ['洗炼确认界面改为弹窗形式'],
+  filter: ['筛选菜单支持按类别+品质筛选'],
+  gacha: ['随机制作改为抽卡式设计，增强未知感和制作体验','制作界面新增宝物收集进度展示（已获得X/Y + 集合网格，未拥有以虚线框+问号显示，不暴露品质）'],
+  special: ['保留「特殊」页签用于指定制作','制作界面新增宝物收集进度展示'],
+  'craft-progress': [],
+  'craft-result': []
+};
+
+/* ========== Descriptions (per sub-page) ========== */
+var DEMO_DESCS = {
+  treasure: '<ul><li>默认进入宝物属性界面</li></ul>',
+  craft: '<ul><li>默认进入宝物制作界面</li></ul>',
+  breakthrough: '<ul>\
+    <li>突破可提升宝物<span class="desc-highlight">品质</span>（白→绿→蓝→紫→金）</li>\
+    <li>展示5条属性词条，已激活的正常显示，未激活的<span class="desc-highlight">置灰</span>，下一条待解锁的标⬆图标</li>\
+    <li>突破消耗显示为方形图标+数值，点击图标弹出通用道具弹窗</li>\
+    <li>成功率随品质递减（蓝前100%，金前85%，金60%），失败返还50%材料并提升下次成功率</li>\
+    <li>金色后隐藏突破按钮和消耗，显示「宝物已突破完毕」</li>\
+  </ul>',
+  'bt-progress': '<ul>\
+    <li>突破需要消耗一定<span class="desc-highlight">时间</span>，点击突破后进入「突破中」状态</li>\
+    <li>显示倒计时和进度条，时间到后自动结算突破结果</li>\
+    <li>点击<span class="desc-highlight">加速</span>按钮可弹出通用加速界面，缩短等待时间</li>\
+  </ul>',
+  enhance: '<ul>\
+    <li>强化可提升宝物<span class="desc-highlight">等级</span>（最高+24）</li>\
+    <li>成功率包装为<span class="desc-highlight">强化值</span>进度条，显示「当前/上限」</li>\
+    <li>每次强化预计增加固定强化值，累满必定升级</li>\
+    <li>每达到<span class="desc-highlight">+12/+16/+20/+24</span>时解锁额外强化属性</li>\
+    <li>三种结果：增加强化值（进度条动画）、强化成功（满值升级）、强化大成功（幸运升级）</li>\
+  </ul>',
+  wash: '<ul>\
+    <li>洗炼可重置宝物的<span class="desc-highlight">随机属性词条</span></li>\
+    <li>词条数量=当前品质等级，每条可<span class="desc-highlight">锁定</span>（最多锁4条）</li>\
+    <li>洗炼结果弹出新旧对比，用户选择「替换」或「取消」</li>\
+    <li>金色属性旁显示「萃石」按钮，点击消耗萃石替换</li>\
+  </ul>',
+  filter: '<ul>\
+    <li>筛选按钮位于底部宝物列表右上角</li>\
+    <li>点击后向上弹出小型筛选框（非半屏）</li>\
+    <li>支持按<span class="desc-highlight">宝物类型</span>和<span class="desc-highlight">品质</span>筛选</li>\
+    <li>点击外部自动关闭，筛选结果本次登录保留</li>\
+  </ul>',
+  'bt-result': '<ul>\
+    <li>突破操作后弹出结果弹窗</li>\
+    <li><span class="desc-highlight">成功</span>：显示新品质名称和新激活的属性词条</li>\
+    <li><span class="desc-highlight">失败</span>：显示返还50%材料、下次成功率提升</li>\
+  </ul>',
+  'en-result': '<ul>\
+    <li><span class="desc-highlight">强化成功</span>：强化值满后必定升级，显示属性变化前后对比</li>\
+    <li><span class="desc-highlight">强化大成功</span>：强化值未满但幸运升级，界面增加装饰效果</li>\
+    <li><span class="desc-highlight">增加强化值</span>：未升级，进度条动画更新，不弹出结果弹窗</li>\
+  </ul>',
+  'wash-confirm': '<ul>\
+    <li>洗炼完成后弹出新旧属性对比弹窗</li>\
+    <li>左侧旧属性、右侧新属性，变化的词条<span class="desc-highlight">高亮</span>显示</li>\
+    <li>用户点击「替换」确认或「取消」放弃</li>\
+  </ul>',
+  gacha: '<ul>\
+    <li>抽卡式制作界面：选择宝物<span class="desc-highlight">类型</span>后一键随机制作</li>\
+    <li>中央显示神秘问号图标，不展示可获得的具体宝物</li>\
+    <li>已获得XX：展示该类型全部宝物列表，已拥有显示<span class="desc-highlight">图标</span>，未拥有显示<span class="desc-highlight">?</span></li>\
+    <li>点击「开始制作」进入制作中状态（整屏替换，非弹窗）</li>\
+  </ul>',
+  special: '<ul>\
+    <li>特殊制作列表：显示所有特殊宝物</li>\
+    <li>点击选中后可指定制作，非随机</li>\
+  </ul>',
+  'craft-progress': '<ul>\
+    <li>点击开始制作后，界面切换为<span class="desc-highlight">制作中</span>状态（非弹窗）</li>\
+    <li>显示旋转倒计时动画，可切换页签查看其他内容</li>\
+    <li>可消耗<span class="desc-highlight">白银/黄金沙漏</span>加速</li>\
+    <li>同一时间只能制作一件宝物</li>\
+  </ul>',
+  'craft-result': '<ul>\
+    <li>制作完成弹窗：展示获得的新宝物</li>\
+    <li>显示宝物图标、名称和初始品质</li>\
+    <li>点击确认关闭，宝物加入底部列表</li>\
+  </ul>'
+};
+
+/* ========== State ========== */
+var currentScreen = 'treasure';
+var currentTypeFilter = 'all';
+var currentSetFilter = 'all';
+var currentSubTab = 'breakthrough';
+var selectedTreasureId = null;
+var currentCraftType = 'qibing';
+var selectedSpecial = null;
+var _demoNav = false;
+var _btTimers = {}; // {treasureId: {endTime, interval}}
+var BT_DURATION = 30; // 突破耗时30秒(演示用，实际为小时)
+
+/* ========== Item Icon Helper ========== */
+function costIcon(iconOrEmoji, quality){
+  var bg = QUALITY_BORDERS[quality] || QUALITY_BORDERS[0];
+  var isImg = iconOrEmoji.indexOf('/')>=0 || iconOrEmoji.indexOf('.')>=0;
+  if(isImg){
+    return '<img class="item-bg" src="'+bg+'"><img class="item-frame" src="res/itemframe.png"><img class="item-content" src="'+iconOrEmoji+'" style="width:32px;height:32px;">';
+  }
+  return '<img class="item-bg" src="'+bg+'"><img class="item-frame" src="res/itemframe.png"><span class="item-content" style="font-size:22px;">'+iconOrEmoji+'</span>';
+}
+function resultIcon(iconSrc, quality, gray){
+  var bg = QUALITY_BORDERS[quality] || QUALITY_BORDERS[0];
+  return '<img class="item-bg" src="'+bg+'"><img class="item-frame" src="res/itemframe.png"><img class="item-content" src="'+iconSrc+'" style="width:56px;height:56px;'+(gray?'filter:grayscale(0.5);':'')+'">';
+}
+
+/* ========== Navigation ========== */
+var _currentTarget = 'breakthrough'; // track current highlighted btn
+
+function highlightNavBtn(target){
+  _currentTarget = target;
+  document.querySelectorAll('.ui-list-btn').forEach(function(b){
+    var onclick = b.getAttribute('onclick')||'';
+    var match = onclick.match(/jumpTo\(['"]\w+['"],\s*['"]([\w-]+)['"]\)/);
+    if(match) b.classList.toggle('active', match[1]===target);
+    else b.classList.remove('active');
+  });
+  // Update per-sub-page description
+  var desc = DEMO_DESCS[target] || DEMO_DESCS[currentScreen] || '';
+  document.getElementById('sidebar-desc').innerHTML = desc;
+}
+
+function demoGo(id){
+  _demoNav = true;
+  currentScreen = id;
+  // If entering treasure screen with no owned items, redirect to craft
+  if(id === 'treasure' && getOwnedTreasures('all').length === 0){
+    currentScreen = 'craft';
+    id = 'craft';
+  }
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  document.getElementById('screen-'+id).classList.add('active');
+  if(id === 'treasure'){
+    refreshCarousel();
+    highlightNavBtn(currentSubTab);
+  }
+  if(id === 'craft'){
+    renderGacha(currentCraftType);
+    highlightNavBtn(currentCraftType==='special'?'special':'gacha');
+  }
+  var oldData = DEMO_OLD_UI[id];
+  if(oldData){
+    document.getElementById('oldui-img').src = oldData.img;
+  }
+  if(id==='craft'){
+    updateChangeNotes(currentCraftType==='special'?'special':'gacha');
+  } else {
+    updateChangeNotes(currentSubTab||'breakthrough');
+  }
+  document.getElementById('filter-popup').classList.remove('show');
+  closeAllOverlays();
+  _demoNav = false;
+}
+
+/* ========== Jump To (Interface List) ========== */
+function jumpTo(screen, target){
+  demoGo(screen);
+  highlightNavBtn(target);
+  updateChangeNotes(target);
+  // Update old UI image for specific targets
+  var targetImgMap = {
+    filter:'oldui/宝物-筛选.png',
+    'wash-confirm':'oldui/宝物-洗炼确认.png',
+    'en-result':'oldui/宝物-强化成功.png'
+  };
+  if(targetImgMap[target]) document.getElementById('oldui-img').src = targetImgMap[target];
+  setTimeout(function(){
+    if(screen==='treasure'){
+      // Ensure a treasure is selected for demo
+      if(!selectedTreasureId){
+        var items=getOwnedTreasures(currentTypeFilter);
+        if(items.length) selectCarouselTreasure(items[0].id);
+      }
+      if(target==='breakthrough'||target==='enhance'||target==='wash'){
+        switchSubTab(target);
+      } else if(target==='bt-progress'){
+        currentSubTab='breakthrough';
+        document.querySelectorAll('.bottom-tab').forEach(function(b){
+          b.classList.toggle('active', b.getAttribute('data-sub') === 'breakthrough');
+        });
+        if(selectedTreasureId) renderTreasureDetail(selectedTreasureId);
+        // If already one in progress, jump to it
+        var inProgress=Object.keys(_btTimers);
+        if(inProgress.length>0){
+          selectCarouselTreasure(inProgress[0]);
+        } else {
+          // Pick a random breakable treasure
+          var btCandidates=TREASURES.filter(function(t){return t.owned && !t.special && t.quality<5;});
+          if(btCandidates.length){
+            var pick=btCandidates[Math.floor(Math.random()*btCandidates.length)];
+            selectCarouselTreasure(pick.id);
+            doBreakthrough(pick.id);
+          }
+        }
+      } else if(target==='filter'){
+        toggleFilterPopup();
+      } else if(target==='bt-result'){
+        currentSubTab='breakthrough';
+        document.querySelectorAll('.bottom-tab').forEach(function(b){
+          b.classList.toggle('active', b.getAttribute('data-sub') === 'breakthrough');
+        });
+        if(selectedTreasureId) renderTreasureDetail(selectedTreasureId);
+        // Find a breakable treasure (quality<5)
+        var btCandidates2=TREASURES.filter(function(t){return t.owned && !t.special && t.quality<5;});
+        if(btCandidates2.length){
+          var bt=btCandidates2[Math.floor(Math.random()*btCandidates2.length)];
+          selectCarouselTreasure(bt.id);
+          // Clear any existing timer
+          if(_btTimers[bt.id]){
+            clearInterval(_btTimers[bt.id].interval);
+            delete _btTimers[bt.id];
+          }
+          var success=Math.random()<0.7;
+          var nq=bt.quality+1;
+          var fa=getFullAttrs(bt);
+          if(success){
+            document.getElementById('bt-result-title').innerHTML='<span class="result-success">✨ 突破成功！</span>';
+            document.getElementById('bt-result-icon').innerHTML=resultIcon(TYPE_INFO[bt.type].icon, nq, false);
+            document.getElementById('bt-result-name').innerHTML='<span style="color:'+QUALITY_COLORS[nq]+'">'+bt.name+' 突破成功</span>';
+            document.getElementById('bt-result-detail').innerHTML='<div class="overlay-subtext" style="color:'+QUALITY_COLORS[nq]+'"><span class="attr-dot" style="background:'+QUALITY_COLORS[nq]+';display:inline-block;vertical-align:middle;margin-right:4px;"></span>'+fa[bt.quality]+'</div>';
+            bt.quality=nq; refreshCarousel();
+          } else {
+            document.getElementById('bt-result-title').innerHTML='<span class="result-fail">突破失败</span>';
+            document.getElementById('bt-result-icon').innerHTML=resultIcon(TYPE_INFO[bt.type].icon, bt.quality, true);
+            document.getElementById('bt-result-name').innerHTML='<span style="color:var(--q-red)">'+bt.name+' 突破失败</span>';
+            document.getElementById('bt-result-detail').innerHTML='<div class="overlay-subtext">返还50%材料<br>下次成功率提升</div>';
+          }
+          renderTreasureDetail(bt.id);
+          showOverlay('overlay-bt-result');
+        }
+        highlightNavBtn(target); updateChangeNotes(target);
+      } else if(target==='en-result'){
+        currentSubTab='enhance';
+        document.querySelectorAll('.bottom-tab').forEach(function(b){
+          b.classList.toggle('active', b.getAttribute('data-sub') === 'enhance');
+        });
+        if(selectedTreasureId) renderTreasureDetail(selectedTreasureId);
+        if(selectedTreasureId){
+          // Demo: force show a 强化大成功 overlay directly
+          var et=findTreasure(selectedTreasureId);
+          if(et && et.enhance<24){
+            et.enhance++;
+            _enhAttempts[selectedTreasureId]=0;
+            refreshCarousel();
+            renderTreasureDetail(selectedTreasureId);
+            document.getElementById('en-result-title').innerHTML='<span class="result-success result-great">⚡ 强化大成功！</span>';
+            document.getElementById('en-result-icon').innerHTML=resultIcon(TYPE_INFO[et.type].icon, et.quality, false);
+            document.getElementById('en-result-name').innerHTML='<span style="color:'+QUALITY_COLORS[et.quality]+'">'+et.name+'+'+(et.enhance-1)+' → +'+et.enhance+'</span>';
+            document.getElementById('en-result-attr').innerHTML='<span class="old-val">前军攻击 '+((et.enhance-1)*100)+'</span><span class="arrow"> ➜ </span><span class="new-val">'+(et.enhance*100)+'</span>';
+            var extra2=[12,16,20,24].indexOf(et.enhance)>=0?'🌟 新增额外强化属性！':'';
+            document.getElementById('en-result-extra').textContent=extra2||'';
+            document.getElementById('en-great-deco').style.display='block';
+            showOverlay('overlay-en-result');
+          }
+        }
+        highlightNavBtn(target); updateChangeNotes(target);
+      } else if(target==='wash-confirm'){
+        currentSubTab='wash';
+        document.querySelectorAll('.bottom-tab').forEach(function(b){
+          b.classList.toggle('active', b.getAttribute('data-sub') === 'wash');
+        });
+        if(selectedTreasureId) renderTreasureDetail(selectedTreasureId);
+        if(selectedTreasureId) doWash(selectedTreasureId);
+        highlightNavBtn(target); updateChangeNotes(target);
+      }
+    } else if(screen==='craft'){
+      if(target==='gacha'){
+        switchCraftType('qibing');
+      } else if(target==='special'){
+        switchCraftType('special');
+      } else if(target==='craft-progress'){
+        if(!_craftState){
+          switchCraftType('qibing');
+          startGachaCraft();
+        } else {
+          switchCraftType(_craftState.type==='special'?'qibing':_craftState.type);
+          renderGacha(_craftState.type==='special'?'qibing':_craftState.type);
+        }
+      } else if(target==='craft-result'){
+        completeCraft();
+      }
+    }
+  },50);
+}
+
+function demoSyncNav(id){
+  if(_demoNav) return;
+  currentScreen = id;
+  var oldData = DEMO_OLD_UI[id];
+  if(oldData){
+    document.getElementById('oldui-img').src = oldData.img;
+  }
+  if(id==='craft'){
+    updateChangeNotes(currentCraftType==='special'?'special':'gacha');
+  } else {
+    updateChangeNotes(currentSubTab||'breakthrough');
+  }
+}
+
+/* ========== Sub Tab (Bottom) ========== */
+function switchSubTab(sub){
+  currentSubTab = sub;
+  document.querySelectorAll('.bottom-tab').forEach(function(b){
+    b.classList.toggle('active', b.getAttribute('data-sub') === sub);
+  });
+  highlightNavBtn(sub);
+  if(selectedTreasureId) renderTreasureDetail(selectedTreasureId);
+  updateOldUI();
+}
+
+function updateChangeNotes(key){
+  var box=document.getElementById('oldui-changes');
+  var list=document.getElementById('oldui-changes-list');
+  var items=DEMO_CHANGES[key]||[];
+  if(!items.length){box.style.display='none';return;}
+  box.style.display='';
+  list.innerHTML=items.map(function(t){
+    var cls='';
+    var text=t;
+    if(t.indexOf('<class:')===0){
+      var m=t.match(/^<class:(\S+?)>(.*)/);
+      if(m){cls=' class="'+m[1]+'"';text=m[2];}
+    }
+    return '<li'+cls+'>'+text+'</li>';
+  }).join('');
+}
+
+function updateOldUI(){
+  var imgMap = {
+    breakthrough:'oldui/宝物-突破.png',
+    enhance:'oldui/宝物-强化.png',
+    wash:'oldui/宝物-洗炼.png',
+    filter:'oldui/宝物-筛选.png',
+    'wash-confirm':'oldui/宝物-洗炼确认.png',
+    'en-result':'oldui/宝物-强化成功.png'
+  };
+  if(currentScreen === 'treasure'){
+    var sub=currentSubTab||'breakthrough';
+    document.getElementById('oldui-img').src = imgMap[sub] || imgMap.breakthrough;
+    updateChangeNotes(sub);
+  }
+}
+
+/* ========== Bottom Treasure List ========== */
+function getOwnedTreasures(typeFilter){
+  return TREASURES.filter(function(t){
+    if(!t.owned || t.special) return false;
+    if(typeFilter && typeFilter !== 'all' && t.type !== typeFilter) return false;
+    if(currentSetFilter && currentSetFilter !== 'all' && t.set !== currentSetFilter) return false;
+    return true;
+  }).sort(function(a,b){ return b.quality - a.quality || b.enhance - a.enhance; });
+}
+
+function refreshCarousel(){
+  var items = getOwnedTreasures(currentTypeFilter);
+  var scrollEl = document.getElementById('carousel-scroll');
+  var countEl = document.getElementById('tr-type-count');
+  var detailEl = document.getElementById('treasure-detail');
+  var totalOwned = TREASURES.filter(function(t){return t.owned && !t.special;}).length;
+  if(currentTypeFilter === 'all'){
+    countEl.textContent = '已拥有 ' + totalOwned;
+  } else {
+    countEl.textContent = TYPE_INFO[currentTypeFilter].name + ' ' + items.length;
+  }
+
+  if(items.length === 0){
+    scrollEl.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:11px;">暂无宝物</div>';
+    detailEl.innerHTML = '<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-text">还没有获得任何宝物</div><div class="empty-hint">前往「制作」获取你的第一件宝物</div><button class="action-btn primary" style="margin-top:20px;font-size:16px;padding:12px 48px;" onclick="demoGo(\'craft\')">前往制作</button></div>';
+    selectedTreasureId = null;
+    // Hide subtab bar in empty state
+    document.querySelector('#screen-treasure .bottom-bar .bottom-tabs').style.display = 'none';
+    return;
+  }
+  // Restore subtab bar
+  document.querySelector('#screen-treasure .bottom-bar .bottom-tabs').style.display = '';
+
+  // Auto-select first if nothing selected or selection not in list
+  if(!selectedTreasureId || !items.some(function(t){return t.id===selectedTreasureId;})){
+    selectedTreasureId = items[0].id;
+    renderTreasureDetail(selectedTreasureId);
+  }
+
+  var html = '';
+  items.forEach(function(t){
+    var qColor = QUALITY_COLORS[t.quality]||'#555';
+    var sel = selectedTreasureId===t.id?' selected':'';
+    html += '<div class="carousel-card'+sel+'" onclick="selectCarouselTreasure(\''+t.id+'\')">';
+    html += '<div class="card-icon-wrap">';
+    html += '<img class="item-bg" src="'+QUALITY_BORDERS[t.quality]+'">';
+    html += '<img class="item-frame" src="res/itemframe.png">';
+    html += '<img class="item-content" src="'+TYPE_INFO[t.type].icon+'">';
+    if(t.enhance>0) html += '<span class="card-enhance">+'+t.enhance+'</span>';
+    html += '<div class="card-name">'+t.name+'</div>';
+    if(t.equippedBy) html += '<img class="card-hero-avatar" src="'+heroAvatar(t.equippedBy)+'" title="'+t.equippedBy+' 穿戴中">';
+    html += '</div>';
+    html += '</div>';
+  });
+
+  scrollEl.innerHTML = html;
+}
+
+function selectCarouselTreasure(id){
+  selectedTreasureId = id;
+  refreshCarousel();
+  renderTreasureDetail(id);
+}
+
+/* ========== Treasure Detail ========== */
+function findTreasure(id){return TREASURES.find(function(t){return t.id===id;});}
+
+function renderTreasureDetail(id){
+  var t = findTreasure(id);
+  if(!t) return;
+  var el = document.getElementById('treasure-detail');
+  var qColor = QUALITY_COLORS[t.quality];
+
+  var html = '';
+  var isMaxed = currentSubTab==='breakthrough' && t.quality>=5;
+  if(isMaxed) html += '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;">';
+  html += '<div class="detail-showcase">';
+  html += '<img class="showcase-item-bg" src="'+QUALITY_BORDERS[t.quality]+'">';
+  html += '<img class="showcase-item-frame" src="res/itemframe.png">';
+  html += '<img class="showcase-icon" src="'+TYPE_INFO[t.type].icon+'">';
+  html += '</div>';
+  html += '<div class="detail-name" style="color:'+qColor+'">'+t.name+(t.enhance>0?'+'+t.enhance:'')+'</div>';
+  html += '<div class="detail-quality" style="color:'+qColor+'"><span>'+TYPE_INFO[t.type].name+'</span>'+(t.set&&t.set!=='特殊'&&t.set!=='散件'?'<span class="detail-set-tag">'+t.set+'</span>':'')+'</div>';
+  if(t.equippedBy){
+    html += '<div class="detail-equip-info"><span class="equip-hero">'+t.equippedBy+'</span><span class="equip-status"> 穿戴中</span><span class="equip-inspect" onclick="showToast(\'展示通用武将详情界面\')">🔍</span></div>';
+  } else {
+    html += '<div class="detail-equip-info" style="color:var(--text-dim);">未穿戴</div>';
+  }
+
+  if(currentSubTab === 'breakthrough') html += renderBreakthroughDetail(t);
+  else if(currentSubTab === 'enhance') html += renderEnhanceDetail(t);
+  else if(currentSubTab === 'wash') html += renderWashDetail(t);
+
+  if(isMaxed) html += '</div>';
+  el.innerHTML = html;
+  if(currentSubTab === 'wash') bindWashLocks(t);
+}
+
+function getFullAttrs(t){
+  var a=t.attrs.slice();
+  var ph={
+    qibing:['武力+1','近战回合，前军攻击+3%','统率+1；魅力+1','远战回合，受到伤害减5%','主将技威力提高15%'],
+    zuoqi:['智力+1','前军速度+2','智力+1；魅力+1','行军速度+10%','全军速度+5'],
+    baodian:['智力+1','法攻增加5%','魅力+1；统率+1','冷却缩减3%','全属性+3%'],
+    qizhen:['全属性+20','减伤+2%','格挡+50','生命值+600','回复+2%'],
+    lingfu:['攻击力+50','暴击率+3%','穿透+60','暴击伤害+5%','全伤害+3%']
+  };
+  var p=ph[t.type]||['属性1','属性2','属性3','属性4','属性5'];
+  while(a.length<5)a.push(p[a.length]);
+  return a;
+}
+
+function renderBreakthroughDetail(t){
+  var html = '';
+  var nextQ = Math.min(t.quality+1,5);
+  var nextQColor = QUALITY_COLORS[nextQ];
+  var rate = t.quality<5?(t.quality<3?'100%':t.quality<5?'85%':'60%'):'—';
+  var fullAttrs = getFullAttrs(t);
+
+  html += '<div class="detail-info-box"><div class="detail-info-title">'+TYPE_INFO[t.type].name+'属性</div>';
+  html += '<div class="attr-list">';
+  fullAttrs.forEach(function(a,i){
+    var aq=i+1;
+    var dot='<span class="attr-dot" style="background:'+QUALITY_COLORS[aq]+'"></span>';
+    var isActive=i<t.quality;
+    var isNext=i===t.quality && t.quality<5;
+    if(isActive){
+      html += '<div class="attr-row">'+dot+'<span class="attr-name">'+a+'</span></div>';
+    } else if(isNext){
+      html += '<div class="attr-row next-attr">'+dot+'<span class="attr-name">'+a+'</span><span class="next-arrow">⬆</span></div>';
+    } else {
+      html += '<div class="attr-row locked">'+dot+'<span class="attr-name">'+a+'</span></div>';
+    }
+  });
+  html += '</div></div>';
+
+  if(t.quality<5){
+    if(_btTimers[t.id]){
+      var remain=Math.max(0,Math.ceil((_btTimers[t.id].endTime-Date.now())/1000));
+      var m=Math.floor(remain/60),s=remain%60;
+      var timeStr=(m>0?m+'分':'')+s+'秒';
+      html += '<div class="bt-timer-box">';
+      html += '<div class="bt-timer-title">⚙️ 突破进行中...</div>';
+      html += '<div class="bt-timer-countdown" id="bt-countdown-'+t.id+'">'+timeStr+'</div>';
+      html += '<div class="bt-timer-bar"><div class="bt-timer-fill" id="bt-timer-fill-'+t.id+'" style="width:'+(100-remain/BT_DURATION*100)+'%"></div></div>';
+      html += '<div class="action-area" style="gap:8px;">';
+      html += '<button class="action-btn primary" onclick="accelerateBt(\''+t.id+'\')">⏩ 加速</button>';
+      html += '</div>';
+      html += '</div>';
+    } else if(Object.keys(_btTimers).length>0){
+      // Another treasure is breaking through
+      var btId=Object.keys(_btTimers)[0];
+      var btT=findTreasure(btId);
+      html += '<div class="bt-other-hint">';
+      html += '<div class="bt-other-text">「'+btT.name+'」正在突破中</div>';
+      html += '<button class="action-btn secondary" style="font-size:12px;padding:4px 16px;" onclick="selectCarouselTreasure(\''+btId+'\')">前往查看</button>';
+      html += '</div>';
+    } else {
+      html += '<div class="detail-info-box"><div class="detail-info-title">突破消耗</div>';
+      html += '<div class="cost-items-grid">';
+      html += '<div class="cost-item"><div class="cost-item-icon" onclick="showToast(\'通用道具弹窗\')">' + costIcon('res/item_1.png',4) + '</div><div class="cost-item-amount enough">45/200</div></div>';
+      html += '<div class="cost-item"><div class="cost-item-icon" onclick="showToast(\'通用道具弹窗\')">' + costIcon('res/item_2.png',5) + '</div><div class="cost-item-amount enough">7483/200</div></div>';
+      html += '<div class="cost-item"><div class="cost-item-icon" onclick="showToast(\'通用道具弹窗\')">' + costIcon('💰',2) + '</div><div class="cost-item-amount enough">582k</div></div>';
+      html += '</div></div>';
+      html += '<div class="success-rate">突破成功率 <span style="color:'+nextQColor+'">'+rate+'</span></div>';
+      html += '<div class="overlay-subtext">失败返还50%材料，失败次数越多成功率越高</div>';
+      html += '<div class="action-area"><button class="action-btn primary" onclick="doBreakthrough(\''+t.id+'\')">突破</button></div>';
+    }
+  } else {
+    html += '<div style="text-align:center;padding:8px 0;color:var(--text-dim);font-size:13px;">✅ 宝物已突破完毕</div>';
+  }
+  return html;
+}
+
+function renderEnhanceDetail(t){
+  var html = '';
+  var lv=t.enhance, maxLv=24;
+  var material=getEnhanceMaterial(t.type,lv+1);
+  var cost=getEnhanceCost(lv+1);
+  var rate=getEnhanceRate(lv+1);
+  var Y=getEnhanceY(lv+1);
+  var maxVal=getEnhanceMaxVal(lv+1);
+  var attempts=_enhAttempts[t.id]||0;
+  var curVal=Math.min(Y*attempts, maxVal);
+
+  html += '<div class="detail-info-box" style="padding:6px 10px;margin:4px 0;"><div class="detail-info-title">强化属性</div>';
+  html += '<div class="enhance-compare">';
+  html += '<div class="enhance-attr-col" style="padding:4px;"><div class="col-title">本级 +'+lv+'</div><div class="col-value">前军攻击+'+(lv*100)+'</div></div>';
+  if(lv<maxLv){
+    html += '<div style="display:flex;align-items:center;padding:0 4px;color:var(--gold);">▸</div>';
+    html += '<div class="enhance-attr-col" style="padding:4px;"><div class="col-title">下级 +'+(lv+1)+'</div><div class="col-value" style="color:var(--q-green)">前军攻击+'+((lv+1)*100)+'</div></div>';
+  }
+  html += '</div>';
+
+  var extraLevels=[12,16,20,24],extraAttrs=['前军暴击+5%','后军防御+200','全军速度+15','全属性+50'];
+  if(lv>=8){
+    html += '<div class="enhance-extra-attrs" style="margin-top:4px;padding-top:4px;"><div class="enhance-extra-title">额外强化属性</div>';
+    extraLevels.forEach(function(el,i){
+      if(lv+4>=el||lv>=el){
+        var isActive=lv>=el;
+        html += '<div class="extra-attr-row '+(isActive?'active':'inactive')+'" style="padding:1px 4px;">';
+        html += '<span class="extra-level-badge">Lv.'+el+'</span> <span>'+extraAttrs[i]+'</span>';
+        html += isActive?' <span style="color:var(--q-green);font-size:10px;">✓</span>':' <span style="color:var(--text-dim);font-size:10px;">未激活</span>';
+        html += '</div>';
+      }
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+
+  html += '<div class="detail-info-box" style="padding:6px 10px;margin:4px 0;"><div class="detail-info-title">强化消耗</div>';
+  if(lv<maxLv){
+    html += '<div class="cost-items-grid">';
+    html += '<div class="cost-item"><div class="cost-item-icon" onclick="showToast(\'通用道具弹窗\')">' + costIcon('res/item_2.png',3) + '</div><div class="cost-item-amount enough">5/'+cost+'</div></div>';
+    html += '</div></div>';
+
+    html += '<div class="detail-info-box" style="position:relative;padding:6px 10px;margin:4px 0;"><div class="detail-info-title">强化值</div><span class="enhance-val-help" onclick="toggleEnhanceHelp(event)">?</span><div class="enhance-help-bubble" id="enhance-help-bubble" style="display:none;">每次强化会增加强化值，强化值累满后必定升级。<br>未满时也有概率直接升级（大成功）。<br>强化值增加量与当前强化等级相关。</div>';
+    html += '<div class="enhance-val-bar">';
+    html += '<div class="enhance-val-fill" id="enhance-val-fill-'+t.id+'" style="width:'+(curVal/maxVal*100)+'%"></div>';
+    html += '<span class="enhance-val-text" id="enhance-val-text-'+t.id+'">'+curVal+'/'+maxVal+'</span>';
+    html += '</div>';
+    html += '<div class="enhance-val-hint">此次强化预计 <span style="color:var(--q-green);font-weight:bold;">+'+Y+'</span> 强化值　　大成功概率 <span style="color:var(--q-gold);font-weight:bold;">'+rate+'%</span></div>';
+    html += '</div>';
+  } else {
+    html += '<div style="text-align:center;color:var(--gold);">已达最高强化等级</div></div>';
+  }
+
+  if(lv<maxLv){
+    html += '<div style="position:relative;width:100%;align-self:stretch;display:flex;justify-content:center;padding:4px 0;">';
+    html += '<button class="action-btn secondary" style="position:absolute;left:0;top:50%;transform:translateY(-50%);font-size:10px;padding:2px 10px;min-width:0;" onclick="showToast(\'展示通用置换界面\')">置换</button>';
+    html += '<button class="action-btn primary" style="width:140px;height:34px;font-size:15px;" onclick="doEnhance(\''+t.id+'\')">强化</button>';
+    html += '</div>';
+  }
+  return html;
+}
+
+function renderWashDetail(t){
+  var html = '';
+  var maxSlots=t.quality, totalSlots=5;
+  var lockCount=0;
+  t.washAttrs.forEach(function(a){if(a.locked)lockCount++;});
+  var washCosts=[9,18,36,72,108];
+  var essence=TYPE_INFO[t.type].essence;
+
+  html += '<div class="detail-info-box"><div class="detail-info-title">洗炼属性</div>';
+  for(var i=0;i<totalSlots;i++){
+    if(i<maxSlots&&i<t.washAttrs.length){
+      var a=t.washAttrs[i];
+      var aqColor=QUALITY_COLORS[a.quality];
+      html += '<div class="wash-attr-row" data-idx="'+i+'">';
+      html += '<span class="wash-lock-btn '+(a.locked?'locked':'unlocked')+'" data-idx="'+i+'">'+(a.locked?'🔒':'🔓')+'</span>';
+      html += '<span class="attr-dot" style="background:'+aqColor+'"></span>';
+      html += '<span class="wash-attr-text" style="color:'+aqColor+'">'+a.name+'</span>';
+      if(a.quality>=5) html += '<span class="wash-cuishi-btn" onclick="showToast(\'展示萃石洗炼界面\')"><img src="res/btn_exchange.png"></span>';
+      html += '</div>';
+    } else if(i<maxSlots){
+      html += '<div class="wash-attr-row"><span style="color:var(--text-dim);font-size:11px;">— 空槽位（可洗炼获得）—</span></div>';
+    } else {
+      html += '<div class="wash-slot-locked">🔒 需突破解锁</div>';
+    }
+  }
+  html += '</div>';
+
+  html += '<div class="detail-info-box"><div class="detail-info-title">洗炼消耗</div>';
+  html += '<div class="cost-items-grid">';
+  html += '<div class="cost-item"><div class="cost-item-icon" onclick="showToast(\'通用道具弹窗\')">' + costIcon('res/item_1.png',4) + '</div><div class="cost-item-amount enough">1146/'+washCosts[lockCount]+'</div></div>';
+  html += '</div>';
+  html += '</div>';
+
+  html += '<div class="action-area"><button class="action-btn primary" onclick="doWash(\''+t.id+'\')">洗炼</button></div>';
+  return html;
+}
+
+function bindWashLocks(treasure){
+  document.querySelectorAll('#treasure-detail .wash-lock-btn').forEach(function(btn){
+    btn.onclick = function(){
+      var idx=parseInt(this.getAttribute('data-idx'));
+      var a=treasure.washAttrs[idx];
+      var lockCount=treasure.washAttrs.filter(function(x){return x.locked;}).length;
+      if(!a.locked&&lockCount>=4){showToast('至少保留一条属性洗炼，无法锁定');return;}
+      a.locked=!a.locked;
+      renderTreasureDetail(treasure.id);
+    };
+  });
+}
+
+/* ========== Gacha Craft ========== */
+function switchCraftType(type){
+  currentCraftType = type;
+  document.querySelectorAll('#craft-type-selector .craft-type-btn').forEach(function(b){
+    var m=b.getAttribute('onclick').match(/'(\w+)'/);
+    if(m) b.classList.toggle('active', m[1]===type);
+  });
+  if(type==='special'){
+    document.getElementById('gacha-area').classList.add('hidden');
+    document.getElementById('special-craft-area').classList.remove('hidden');
+    document.getElementById('craft-hint').textContent='选择宝物，定向制作';
+    renderSpecialList();
+  } else {
+    document.getElementById('gacha-area').classList.remove('hidden');
+    document.getElementById('special-craft-area').classList.add('hidden');
+    document.getElementById('craft-hint').textContent='选择类型，随机制作宝物';
+    renderGacha(type);
+  }
+  updateChangeNotes(type==='special'?'special':'gacha');
+}
+
+var _craftState = null; // {type, startTime, duration}
+var CRAFT_DURATION = 20; // 20秒(演示用)
+
+function renderGacha(type){
+  if(type==='special') return;
+  var info = TYPE_INFO[type];
+  var all = TREASURES.filter(function(t){return t.type===type&&!t.special;});
+  var owned = all.filter(function(t){return t.owned;});
+  var remain = all.length - owned.length;
+
+  // If crafting in progress for this type, show in-progress view
+  if(_craftState && _craftState.type===type){
+    renderCraftInProgress();
+    return;
+  }
+  // If crafting another type, show normal but disable button
+  var craftingOther = _craftState && _craftState.type!==type;
+
+  document.getElementById('gacha-area').innerHTML = getCraftNormalHTML(type, info, all, owned, remain, craftingOther);
+
+  var pEl = document.getElementById('gacha-particles');
+  if(pEl){
+    var pHtml = '';
+    for(var i=0;i<8;i++){
+      var x=20+Math.random()*140, delay=Math.random()*3;
+      pHtml += '<div class="particle" style="left:'+x+'px;bottom:20px;animation-delay:'+delay+'s;"></div>';
+    }
+    pEl.innerHTML = pHtml;
+  }
+}
+
+function getCraftNormalHTML(type, info, all, owned, remain, craftingOther){
+  var html = '';
+  html += '<div class="gacha-mystery" id="gacha-mystery">';
+  html += '<img class="gacha-frame" src="res/bg_treasure.png">';
+  html += '<div class="gacha-question">?</div>';
+  html += '<div class="gacha-particles" id="gacha-particles"></div>';
+  html += '</div>';
+  html += '<div class="gacha-type-name">'+info.name+'</div>';
+  html += '<div class="gacha-type-desc">随机制作一件'+info.name+'类宝物</div>';
+  // Collection list
+  html += '<div class="gacha-stats detail-info-box">';
+  html += '<div class="gacha-stat-header"><span class="stat-label">已获得'+info.name+'</span><span class="stat-summary">'+owned.length+'/'+all.length+'</span></div>';
+  html += '<div class="gacha-collection">';
+  all.forEach(function(t){
+    html += '<div class="gacha-col-item'+(t.owned?'':' col-unowned')+'"'+(t.owned?' onclick="showToast(\'展示通用宝物详情弹窗\')" style="cursor:pointer;"':'')+'>';
+    if(t.owned){
+      html += '<img class="item-bg" src="'+QUALITY_BORDERS[t.quality]+'">';
+      html += '<img class="item-frame" src="res/itemframe.png">';
+      html += '<img class="item-content" src="'+TYPE_INFO[t.type].icon+'">';
+      html += '<div class="col-name">'+t.name+'</div>';
+    } else {
+      html += '<span class="col-unknown">?</span>';
+    }
+    html += '</div>';
+  });
+  html += '</div></div>';
+  // Cost
+  html += '<div class="gacha-cost-box"><div class="gacha-cost-title">制作消耗</div>';
+  html += '<div class="cost-items-grid">';
+  html += '<div class="cost-item"><div class="cost-item-icon" onclick="showToast(\'通用道具弹窗\')">' + costIcon('res/item_2.png',2) + '</div><div class="cost-item-amount enough">12/5</div></div>';
+  html += '<div class="cost-item"><div class="cost-item-icon" onclick="showToast(\'通用道具弹窗\')">' + costIcon('res/item_1.png',3) + '</div><div class="cost-item-amount enough">48/3</div></div>';
+  html += '</div></div>';
+  // Button
+  html += '<div class="action-area">';
+  if(craftingOther){
+    html += '<button class="action-btn primary" disabled>制作中('+TYPE_INFO[_craftState.type].name+')</button>';
+  } else {
+    html += '<button class="action-btn primary" id="gacha-btn" onclick="startGachaCraft()"'+(remain<=0?' disabled':'')+'>开始制作</button>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderCraftInProgress(){
+  if(!_craftState) return;
+  var info = TYPE_INFO[_craftState.type];
+  var remain = Math.max(0, Math.ceil((_craftState.startTime + _craftState.duration*1000 - Date.now())/1000));
+  var m=Math.floor(remain/60),s=remain%60;
+  var timeStr = (m>0?String(m).padStart(2,'0')+':':'')+String(s).padStart(2,'0');
+  var pct = Math.min(100, (1 - remain/(_craftState.duration))*100);
+  var isDone = remain <= 0;
+
+  var html = '<div class="craft-inprogress">';
+  // Hammer animation area
+  html += '<div class="craft-hammer-area'+(isDone?'':' striking')+'">';
+  html += '<div class="craft-hammer-icon">';
+  html += '<img class="gacha-frame" src="res/bg_treasure.png">';
+  html += '<span class="craft-q">?</span>';
+  html += '</div>';
+  html += '<span class="craft-hammer'+(isDone?' done':'')+'">🔨</span>';
+  // Sparks
+  html += '<div class="craft-sparks">';
+  for(var i=0;i<6;i++){
+    var sx = (Math.random()-0.5)*40, sy = (Math.random()-0.5)*40;
+    html += '<div class="craft-spark" style="left:50%;top:50%;--sx:'+sx+'px;--sy:'+sy+'px;animation-delay:'+(i*0.13)+'s;"></div>';
+  }
+  html += '</div></div>';
+  // Progress bar + time
+  html += '<div class="craft-ip-name">正在制作 '+info.name+' 宝物</div>';
+  html += '<div class="craft-progress-bar-wrap"><div class="craft-progress-bar-fill" style="width:'+pct+'%"></div></div>';
+  html += '<div class="craft-progress-time">'+timeStr+'</div>';
+  html += '<div class="craft-ip-desc">宝物越稀有，制作时间越长</div>';
+  html += '<div class="action-area" style="gap:12px;">';
+  html += '<button class="action-btn secondary" onclick="showToast(\'展示通用加速弹窗\')">加速</button>';
+  html += '<button class="action-btn primary" onclick="completeCraft()">完成制作</button>';
+  html += '</div>';
+  html += '<div class="craft-ip-hint">可切换页签查看其他内容，制作将在后台继续</div>';
+  html += '</div>';
+  document.getElementById('gacha-area').innerHTML = html;
+}
+
+function renderSpecialList(){
+  var specials = TREASURES.filter(function(t){return t.special;});
+  var owned = specials.filter(function(t){return t.owned;}).length;
+  document.getElementById('special-count').textContent = owned+'/'+specials.length;
+
+  var html = '';
+  specials.forEach(function(t){
+    var status,cls;
+    if(t.owned){status='已获得';cls='owned';}else{status='可制作';cls='craftable';}
+    html += '<div class="special-item" onclick="selectSpecial(\''+t.id+'\')" data-id="'+t.id+'">';
+    html += '<div class="sp-icon"><img class="item-bg" src="'+QUALITY_BORDERS[t.quality]+'"><img class="item-frame" src="res/itemframe.png"><img class="item-content" src="'+TYPE_INFO[t.type].icon+'"></div>';
+    html += '<div class="sp-info"><div class="sp-name">'+t.name+'</div><div class="sp-desc">'+TYPE_INFO[t.type].name+'</div></div>';
+    html += '<span class="sp-status '+cls+'">'+status+'</span>';
+    html += '</div>';
+  });
+  document.getElementById('special-list').innerHTML = html;
+  document.getElementById('special-detail').innerHTML = '';
+  document.getElementById('special-craft-btn').disabled = true;
+}
+
+function selectSpecial(id){
+  selectedSpecial = id;
+  var t = findTreasure(id);
+  document.querySelectorAll('.special-item').forEach(function(el){
+    el.classList.toggle('selected', el.getAttribute('data-id')===id);
+  });
+  if(t.owned){
+    document.getElementById('special-detail').innerHTML = '<div style="text-align:center;padding:16px;color:var(--text-dim);">该宝物已拥有</div>';
+    document.getElementById('special-craft-btn').disabled = true;
+    return;
+  }
+  var html = '<div class="detail-info-box"><div class="detail-info-title">制作 '+t.name+'</div>';
+  html += '<div class="cost-items-grid">';
+  html += '<div class="cost-item"><div class="cost-item-icon" onclick="showToast(\'通用道具弹窗\')">' + costIcon('res/item_1.png',4) + '</div><div class="cost-item-amount enough">3/1</div></div>';
+  html += '<div class="cost-item"><div class="cost-item-icon" onclick="showToast(\'通用道具弹窗\')">' + costIcon('res/item_2.png',4) + '</div><div class="cost-item-amount enough">50/50</div></div>';
+  html += '<div class="cost-item"><div class="cost-item-icon" onclick="showToast(\'通用道具弹窗\')">' + costIcon('💰',2) + '</div><div class="cost-item-amount enough">100k</div></div>';
+  html += '</div></div>';
+  document.getElementById('special-detail').innerHTML = html;
+  document.getElementById('special-craft-btn').disabled = false;
+}
+
+/* ========== Actions ========== */
+function startGachaCraft(){
+  if(_craftState){showToast('已有宝物正在制作中');return;}
+  _craftState = {type:currentCraftType, startTime:Date.now(), duration:CRAFT_DURATION};
+  _craftState.interval = setInterval(function(){
+    if(_craftState && currentCraftType===_craftState.type){
+      renderCraftInProgress();
+    }
+    if(_craftState && Date.now()>=_craftState.startTime+_craftState.duration*1000){
+      // Auto-complete not forced, just update display
+    }
+  },500);
+  renderGacha(currentCraftType);
+  highlightNavBtn('craft-progress');
+}
+function startSpecialCraft(){
+  if(!selectedSpecial) return;
+  if(_craftState){showToast('已有宝物正在制作中');return;}
+  var t = findTreasure(selectedSpecial);
+  _craftState = {type:'special', specialId:selectedSpecial, startTime:Date.now(), duration:CRAFT_DURATION};
+  _craftState.interval = setInterval(function(){
+    // tick
+  },500);
+  // Show progress inline - switch to a non-special type to show progress  
+  showToast('正在制作 '+t.name+'…');
+  highlightNavBtn('craft-progress');
+}
+function completeCraft(){
+  if(!_craftState) return;
+  if(_craftState.interval) clearInterval(_craftState.interval);
+  var craftType = _craftState.type;
+  var specialId = _craftState.specialId;
+  _craftState = null;
+
+  var pool;
+  if(craftType==='special' && specialId){
+    pool = [findTreasure(specialId)];
+  } else {
+    pool = TREASURES.filter(function(t){return t.type===craftType&&!t.owned&&!t.special;});
+  }
+  if(pool.length===0){showToast('当前类型宝物已全部制作完毕');renderGacha(currentCraftType);return;}
+
+  var got = pool[Math.floor(Math.random()*pool.length)];
+  var qColor = QUALITY_COLORS[1];
+  var revealHtml = '<div class="gacha-reveal-icon">';
+  revealHtml += '<img class="showcase-frame" src="res/bg_treasure.png">';
+  revealHtml += '<img class="reveal-treasure" src="'+TYPE_INFO[got.type].icon+'">';
+  revealHtml += '</div>';
+  revealHtml += '<div class="overlay-text" style="font-weight:bold;font-size:16px;color:'+qColor+'">'+got.name+'</div>';
+  document.getElementById('gacha-reveal').innerHTML = revealHtml;
+  showOverlay('overlay-craft-result');
+  renderGacha(currentCraftType);
+}
+
+function doBreakthrough(id){
+  var t=findTreasure(id);
+  if(t.quality>=5)return;
+  if(Object.keys(_btTimers).length>0){showToast('已有宝物正在突破中');return;}
+  // Start breakthrough timer
+  _btTimers[id]={endTime:Date.now()+BT_DURATION*1000};
+  _btTimers[id].interval=setInterval(function(){
+    var remain=Math.max(0,_btTimers[id].endTime-Date.now());
+    var sec=Math.ceil(remain/1000);
+    var el=document.getElementById('bt-countdown-'+id);
+    var fill=document.getElementById('bt-timer-fill-'+id);
+    if(el){
+      var m=Math.floor(sec/60),s=sec%60;
+      el.textContent=(m>0?m+'分':'')+s+'秒';
+    }
+    if(fill) fill.style.width=(100-sec/BT_DURATION*100)+'%';
+    if(remain<=0) completeBt(id);
+  },500);
+  renderTreasureDetail(id);
+  highlightNavBtn('bt-progress');
+}
+
+function completeBt(id){
+  if(!_btTimers[id])return;
+  clearInterval(_btTimers[id].interval);
+  delete _btTimers[id];
+  var t=findTreasure(id);
+  if(!t)return;
+  var success=Math.random()<0.7;
+  var nextQ=t.quality+1;
+  var fullAttrs=getFullAttrs(t);
+  if(success){
+    document.getElementById('bt-result-title').innerHTML='<span class="result-success">✨ 突破成功！</span>';
+    document.getElementById('bt-result-icon').innerHTML=resultIcon(TYPE_INFO[t.type].icon, nextQ, false);
+    document.getElementById('bt-result-name').innerHTML='<span style="color:'+QUALITY_COLORS[nextQ]+'">'+t.name+' 突破成功</span>';
+    document.getElementById('bt-result-detail').innerHTML='<div class="overlay-subtext" style="color:'+QUALITY_COLORS[nextQ]+'"><span class="attr-dot" style="background:'+QUALITY_COLORS[nextQ]+';display:inline-block;vertical-align:middle;margin-right:4px;"></span>'+fullAttrs[t.quality]+'</div>';
+    t.quality=nextQ;
+    refreshCarousel();
+  } else {
+    document.getElementById('bt-result-title').innerHTML='<span class="result-fail">突破失败</span>';
+    document.getElementById('bt-result-icon').innerHTML=resultIcon(TYPE_INFO[t.type].icon, t.quality, true);
+    document.getElementById('bt-result-name').innerHTML='<span style="color:var(--q-red)">'+t.name+' 突破失败</span>';
+    document.getElementById('bt-result-detail').innerHTML='<div class="overlay-subtext">返还50%材料<br>下次成功率提升</div>';
+  }
+  renderTreasureDetail(id);
+  showOverlay('overlay-bt-result');
+}
+
+function accelerateBt(id){
+  showToast('展示通用加速界面');
+}
+
+function toggleEnhanceHelp(e){
+  e.stopPropagation();
+  var bubble=document.getElementById('enhance-help-bubble');
+  if(!bubble)return;
+  var show=bubble.style.display==='none';
+  bubble.style.display=show?'block':'none';
+  if(show){
+    var hide=function(){bubble.style.display='none';document.removeEventListener('click',hide);};
+    setTimeout(function(){document.addEventListener('click',hide);},0);
+  }
+}
+
+function doEnhance(id){
+  var t=findTreasure(id);
+  var lv=t.enhance;
+  var rate=getEnhanceRate(lv+1);
+  var Y=getEnhanceY(lv+1);
+  var maxVal=getEnhanceMaxVal(lv+1);
+  if(!_enhAttempts[id]) _enhAttempts[id]=0;
+
+  if(rate>=100){
+    // 强化成功：成功率>=100%，必定升级
+    _enhAttempts[id]=0;
+    t.enhance++;
+    refreshCarousel();
+    renderTreasureDetail(id);
+    document.getElementById('en-result-title').innerHTML='<span class="result-success">🔨 强化成功</span>';
+    document.getElementById('en-result-icon').innerHTML=resultIcon(TYPE_INFO[t.type].icon, t.quality, false);
+    document.getElementById('en-result-name').innerHTML='<span style="color:'+QUALITY_COLORS[t.quality]+'">'+t.name+'+'+(t.enhance-1)+' → +'+t.enhance+'</span>';
+    document.getElementById('en-result-attr').innerHTML='<span class="old-val">前军攻击 '+((t.enhance-1)*100)+'</span><span class="arrow"> ➜ </span><span class="new-val">'+(t.enhance*100)+'</span>';
+    var extra=[12,16,20,24].indexOf(t.enhance)>=0?'🌟 新增额外强化属性！':'';
+    document.getElementById('en-result-extra').textContent=extra||'';
+    document.getElementById('en-result-extra').className='overlay-subtext';
+    document.getElementById('en-great-deco').style.display='none';
+    showOverlay('overlay-en-result');
+  } else {
+    var curVal=Math.min(Y*_enhAttempts[id], maxVal);
+    // If enhance value is full, force normal success
+    if(curVal>=maxVal){
+      _enhAttempts[id]=0;
+      t.enhance++;
+      refreshCarousel();
+      renderTreasureDetail(id);
+      document.getElementById('en-result-title').innerHTML='<span class="result-success">🔨 强化成功</span>';
+      document.getElementById('en-result-icon').innerHTML=resultIcon(TYPE_INFO[t.type].icon, t.quality, false);
+      document.getElementById('en-result-name').innerHTML='<span style="color:'+QUALITY_COLORS[t.quality]+'">'+t.name+'+'+(t.enhance-1)+' → +'+t.enhance+'</span>';
+      document.getElementById('en-result-attr').innerHTML='<span class="old-val">前军攻击 '+((t.enhance-1)*100)+'</span><span class="arrow"> ➜ </span><span class="new-val">'+(t.enhance*100)+'</span>';
+      var extra3=[12,16,20,24].indexOf(t.enhance)>=0?'🌟 新增额外强化属性！':'';
+      document.getElementById('en-result-extra').textContent=extra3||'';
+      document.getElementById('en-result-extra').className='overlay-subtext';
+      document.getElementById('en-great-deco').style.display='none';
+      showOverlay('overlay-en-result');
+      return;
+    }
+    var success=Math.random()*100<rate;
+    _enhAttempts[id]++;
+    var curVal=Math.min(Y*_enhAttempts[id], maxVal);
+    if(success){
+      // 强化大成功：成功率<100%但仍升级（幸运）
+      _enhAttempts[id]=0;
+      t.enhance++;
+      refreshCarousel();
+      renderTreasureDetail(id);
+      document.getElementById('en-result-title').innerHTML='<span class="result-success result-great">⚡ 强化大成功！</span>';
+      document.getElementById('en-result-icon').innerHTML=resultIcon(TYPE_INFO[t.type].icon, t.quality, false);
+      document.getElementById('en-result-name').innerHTML='<span style="color:'+QUALITY_COLORS[t.quality]+'">'+t.name+'+'+(t.enhance-1)+' → +'+t.enhance+'</span>';
+      document.getElementById('en-result-attr').innerHTML='<span class="old-val">前军攻击 '+((t.enhance-1)*100)+'</span><span class="arrow"> ➜ </span><span class="new-val">'+(t.enhance*100)+'</span>';
+      var extra=[12,16,20,24].indexOf(t.enhance)>=0?'🌟 新增额外强化属性！':'';
+      document.getElementById('en-result-extra').textContent=extra||'';
+      document.getElementById('en-result-extra').className='overlay-subtext';
+      document.getElementById('en-great-deco').style.display='block';
+      showOverlay('overlay-en-result');
+    } else {
+      // 增加强化值：未升级，累积强化值
+      renderTreasureDetail(id);
+      // Animate the progress bar flash
+      setTimeout(function(){
+        var fill=document.getElementById('enhance-val-fill-'+id);
+        var text=document.getElementById('enhance-val-text-'+id);
+        if(fill){
+          fill.style.transition='width 0.4s ease-out';
+          fill.style.width=(curVal/maxVal*100)+'%';
+          fill.classList.add('flash');
+          setTimeout(function(){fill.classList.remove('flash');},600);
+        }
+        if(text) text.textContent=curVal+'/'+maxVal;
+      },50);
+      showToast('强化值 +'+Y);
+    }
+  }
+}
+
+var _pendingWashAttrs=null;
+var _pendingWashId=null;
+
+function doWash(id){
+  var t=findTreasure(id);
+  var maxSlots=t.quality;
+  var newAttrs=[];
+  var possibleAttrs=[
+    {name:'弓兵基础攻击+15',quality:2},{name:'步兵基础攻击+10',quality:2},
+    {name:'骑兵受到步兵伤害时减伤1%',quality:3},{name:'步兵受到方士伤害时减伤4%',quality:4},
+    {name:'马兵攻击+30',quality:2},{name:'全军暴击+2%',quality:5},
+    {name:'步兵兵力+120',quality:3},{name:'后军防御+80',quality:2},
+    {name:'前军速度+5',quality:3},{name:'全属性+20',quality:4}
+  ];
+  for(var i=0;i<maxSlots&&i<t.washAttrs.length;i++){
+    if(t.washAttrs[i].locked) newAttrs.push({name:t.washAttrs[i].name,quality:t.washAttrs[i].quality,locked:true});
+    else newAttrs.push({name:possibleAttrs[Math.floor(Math.random()*possibleAttrs.length)].name,quality:possibleAttrs[Math.floor(Math.random()*possibleAttrs.length)].quality,locked:false});
+  }
+  _pendingWashAttrs=newAttrs;
+  _pendingWashId=id;
+
+  var html='<div class="wash-compare">';
+  html+='<div class="wash-compare-header"><span class="wch-old">原属性</span><span class="wch-arrow"></span><span class="wch-new">新属性</span></div>';
+  for(var i=0;i<maxSlots&&i<t.washAttrs.length;i++){
+    var oldA=t.washAttrs[i];
+    var newA=newAttrs[i];
+    html+='<div class="wash-compare-row">';
+    html+='<div class="wcr-old"><span class="attr-dot" style="background:'+QUALITY_COLORS[oldA.quality]+'"></span><span class="attr-name" style="color:'+QUALITY_COLORS[oldA.quality]+'">'+oldA.name+'</span>'+(oldA.locked?' 🔒':'')+'</div>';
+    html+='<div class="wcr-arrow">➤</div>';
+    html+='<div class="wcr-new"><span class="attr-dot" style="background:'+QUALITY_COLORS[newA.quality]+'"></span><span class="attr-name" style="color:'+QUALITY_COLORS[newA.quality]+'">'+newA.name+'</span>'+(newA.locked?' 🔒':'')+'</div>';
+    html+='</div>';
+  }
+  html+='</div>';
+
+  document.getElementById('wash-compare-area').innerHTML=html;
+  showOverlay('overlay-wash-confirm');
+}
+
+function closeWashConfirm(accept){
+  if(accept && _pendingWashAttrs && _pendingWashId){
+    var t=findTreasure(_pendingWashId);
+    if(t){
+      for(var i=0;i<_pendingWashAttrs.length;i++){
+        t.washAttrs[i]=_pendingWashAttrs[i];
+      }
+      renderTreasureDetail(t.id);
+    }
+    showToast('已替换洗炼属性');
+  }
+  _pendingWashAttrs=null;
+  _pendingWashId=null;
+  closeOverlay('overlay-wash-confirm');
+}
+
+/* ========== Overlay Management ========== */
+function showOverlay(id){document.getElementById(id).classList.add('show');}
+function closeOverlay(id){document.getElementById(id).classList.remove('show');}
+function closeAllOverlays(){document.querySelectorAll('.overlay').forEach(function(o){o.classList.remove('show');});}
+
+/* ========== Filter ========== */
+function toggleFilterPopup(){
+  var popup=document.getElementById('filter-popup');
+  if(popup.classList.contains('show')){popup.classList.remove('show');return;}
+  var html='';
+  html+='<div class="filter-section"><div class="filter-section-title">宝物类型</div><div class="filter-options">';
+  var types=[['all','全部'],['qibing','奇兵'],['zuoqi','坐骑'],['baodian','宝典'],['qizhen','奇珍'],['lingfu','令符']];
+  types.forEach(function(p){html+='<button class="filter-opt'+(currentTypeFilter===p[0]?' active':'')+'" onclick="applyTypeFilter(\''+p[0]+'\')">'+p[1]+'</button>';});
+  html+='</div></div>';
+  html+='<div class="filter-section"><div class="filter-section-title">品质</div><div class="filter-options">';
+  html+='<button class="filter-opt" onclick="showToast(\'筛选条件已更新\')" style="color:var(--q-gold)">金色</button>';
+  html+='<button class="filter-opt" onclick="showToast(\'筛选条件已更新\')" style="color:var(--q-purple)">紫色</button>';
+  html+='<button class="filter-opt" onclick="showToast(\'筛选条件已更新\')" style="color:var(--q-blue)">蓝色</button>';
+  html+='<button class="filter-opt" onclick="showToast(\'筛选条件已更新\')" style="color:var(--q-green)">绿色</button>';
+  html+='<button class="filter-opt" onclick="showToast(\'筛选条件已更新\')" style="color:var(--q-white)">白色</button>';
+  html+='</div></div>';
+  // Set filter
+  var ownedSets={};
+  TREASURES.forEach(function(t){if(t.owned&&!t.special&&t.set!=='特殊')ownedSets[t.set]=true;});
+  html+='<div class="filter-section"><div class="filter-section-title">套装</div><div class="filter-options">';
+  html+='<button class="filter-opt'+(currentSetFilter==='all'?' active':'')+'" onclick="applySetFilter(\'all\')">\u5168\u90e8</button>';
+  ALL_SETS.forEach(function(s){if(ownedSets[s])html+='<button class="filter-opt'+(currentSetFilter===s?' active':'')+'" onclick="applySetFilter(\''+s+'\')">'+(s==='散件'?'散件':s.replace('套',''))+'</button>';});
+  html+='</div></div>';
+  popup.innerHTML=html;
+  popup.classList.add('show');
+  // Close when clicking outside
+  setTimeout(function(){
+    document.addEventListener('click',function handler(e){
+      if(!popup.contains(e.target)&&e.target.id!=='btn-filter'){popup.classList.remove('show');document.removeEventListener('click',handler);}
+    });
+  },0);
+}
+function applyTypeFilter(type){
+  currentTypeFilter=type;
+  document.getElementById('filter-popup').classList.remove('show');
+  refreshCarousel();
+  if(selectedTreasureId)renderTreasureDetail(selectedTreasureId);
+}
+function applySetFilter(set){
+  currentSetFilter=set;
+  document.getElementById('filter-popup').classList.remove('show');
+  refreshCarousel();
+  if(selectedTreasureId)renderTreasureDetail(selectedTreasureId);
+}
+function toggleFilter(btn,group,isSingle){
+  if(isSingle){btn.parentElement.querySelectorAll('.filter-opt').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');}
+  else btn.classList.toggle('active');
+  showToast('筛选条件已更新');
+}
+
+/* ========== Lightbox ========== */
+var lbScale=1,lbDragging=false,lbStartX,lbStartY,lbTransX=0,lbTransY=0;
+function openLightbox(src){
+  var lb=document.getElementById('lightbox'),img=document.getElementById('lightbox-img');
+  img.src=src;lbScale=1;lbTransX=0;lbTransY=0;img.style.transform='scale(1) translate(0,0)';
+  lb.classList.add('show');document.body.style.overflow='hidden';
+}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('show');document.body.style.overflow='';}
+(function(){
+  var lb=document.getElementById('lightbox'),img=document.getElementById('lightbox-img');
+  lb.addEventListener('click',function(e){if(e.target===lb||e.target.classList.contains('lightbox-close'))closeLightbox();});
+  lb.addEventListener('wheel',function(e){
+    e.preventDefault();lbScale=Math.max(0.2,Math.min(10,lbScale*(e.deltaY>0?0.9:1.1)));
+    img.style.transform='scale('+lbScale+') translate('+(lbTransX/lbScale)+'px,'+(lbTransY/lbScale)+'px)';
+  },{passive:false});
+  img.addEventListener('mousedown',function(e){
+    e.preventDefault();lbDragging=true;lbStartX=e.clientX-lbTransX;lbStartY=e.clientY-lbTransY;img.style.cursor='grabbing';
+  });
+  document.addEventListener('mousemove',function(e){
+    if(!lbDragging)return;lbTransX=e.clientX-lbStartX;lbTransY=e.clientY-lbStartY;
+    img.style.transform='scale('+lbScale+') translate('+(lbTransX/lbScale)+'px,'+(lbTransY/lbScale)+'px)';
+  });
+  document.addEventListener('mouseup',function(){if(lbDragging){lbDragging=false;img.style.cursor='default';}});
+})();
+
+/* ========== Toast ========== */
+var toastTimer=null;
+function showToast(msg){
+  var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show');},2000);
+}
+
+/* ========== Init ========== */
+(function init(){
+  demoGo('treasure');
+
+  /* Drag-to-scroll with inertia for bottom treasure list */
+  var el=document.getElementById('carousel-scroll');
+  var isDown=false,startX,scrollL,dragMoved=false;
+  var velX=0,lastX=0,lastT=0,rafId=0;
+  function inertia(){
+    if(Math.abs(velX)<0.5){velX=0;return;}
+    el.scrollLeft-=velX;
+    velX*=0.92;
+    rafId=requestAnimationFrame(inertia);
+  }
+  el.addEventListener('mousedown',function(e){
+    isDown=true;dragMoved=false;
+    cancelAnimationFrame(rafId);velX=0;
+    el.style.cursor='grabbing';
+    el.style.scrollBehavior='auto';
+    startX=e.clientX;scrollL=el.scrollLeft;
+    lastX=e.clientX;lastT=Date.now();
+    e.preventDefault();
+  });
+  document.addEventListener('mouseup',function(){
+    if(isDown){
+      isDown=false;el.style.cursor='grab';
+      rafId=requestAnimationFrame(inertia);
+    }
+  });
+  document.addEventListener('mousemove',function(e){
+    if(!isDown)return;
+    var dx=e.clientX-startX;
+    if(Math.abs(dx)>2)dragMoved=true;
+    el.scrollLeft=scrollL-dx;
+    var now=Date.now(),dt=now-lastT;
+    if(dt>0){velX=(e.clientX-lastX)/(dt)*16;lastX=e.clientX;lastT=now;}
+  });
+  el.style.cursor='grab';
+})();
+</script>
+</body>
+</html>
